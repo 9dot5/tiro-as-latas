@@ -1,6 +1,6 @@
 // sw: keeps a full copy of the game on the device, so it opens without internet.
 // VERSION and FILES are written by tools/build-sw.js: run it after changing any file of the game.
-const VERSION = 'd57e90e6ad11';
+const VERSION = '5d64be31bb1b';
 const FILES = [
   './',
   'style.css',
@@ -10,12 +10,16 @@ const FILES = [
   'js/can.js',
   'js/card.js',
   'js/decor.js',
+  'js/duel-ui.js',
+  'js/duel.js',
   'js/gameState.js',
   'js/main.js',
   'js/music.js',
+  'js/qr.js',
   'js/renderer.js',
   'js/storage.js',
   'js/vault.js',
+  'js/vendor/jsQR.js',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',

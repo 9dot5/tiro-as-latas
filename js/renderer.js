@@ -482,5 +482,5 @@
     }
   }
 
-  TAN.renderer = { init, frame, onEvent, aimAt, setWeapon, setFace, setName, setMuted, kick, shout };
+  TAN.renderer = { init, frame, onEvent, aimAt, setWeapon, setFace, setName, setMuted, kick, shout, banner: showBanner };
 })(typeof window !== 'undefined' ? window : globalThis);

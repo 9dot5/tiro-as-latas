@@ -4,7 +4,8 @@
 'use strict';
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const ROOT = path.join(__dirname, '..');
-const list = d => fs.readdirSync(path.join(ROOT, d)).sort().map(f => `${d}/${f}`);
+const list = d => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))
+  .flatMap(f => (f.isDirectory() ? list(`${d}/${f.name}`) : [`${d}/${f.name}`])).filter(f => !f.endsWith('.txt'));
 const files = ['index.html', 'style.css', 'manifest.webmanifest', ...list('js'), ...list('icons')];
 const h = crypto.createHash('sha256');
 for (const f of files) {

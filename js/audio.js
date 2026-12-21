@@ -4,7 +4,7 @@
   'use strict';
   const TAN = root.TAN = root.TAN || {};
 
-  let ctx = null, master = null, noiseBuf = null;
+  let ctx = null, master = null, bus = null, noiseBuf = null;
   let muted = false;
   let rate = 1;            // < 1 during slow motion: everything sounds lower
 
@@ -15,7 +15,7 @@
       ctx = new AC({ latencyHint: 'interactive' });
       master = ctx.createGain();
       master.gain.value = muted ? 0 : 0.8;
-      const comp = ctx.createDynamicsCompressor();
+      const comp = bus = ctx.createDynamicsCompressor();
       comp.threshold.value = -14;
       comp.ratio.value = 6;
       master.connect(comp).connect(ctx.destination);
@@ -167,6 +167,7 @@
     unlock, setMuted, play, onEvent,
     get muted() { return muted; },
     get ctx() { return ctx; },          // shared with music.js
+    get bus() { return bus; },          // after the effects' volume: keeps effects plus music from clipping
     setRate(r) { rate = r; },
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -127,6 +127,9 @@ button:focus-visible, input:focus-visible { outline: 3px solid #fff; outline-off
 #bot-btn.on .face { fill: #2ecc71; }
 #bot-btn.on .edge { fill: #1e8449; }
 #bot-btn.on text { fill: #0b2e17; }
+#duel-btn .face { fill: #8e3b8a; }
+#duel-btn .edge { fill: #5f255c; }
+#duel-btn text { font-size: 18px; }
 #mute-btn text, #session-btn text, #songs-btn text, #music-btn text { font-size: 15px; }
 #music-btn text.small { font-size: 9.5px; font-weight: 700; }
 #music-btn .face { fill: #1b7a43; }
@@ -292,4 +295,10 @@ button:focus-visible, input:focus-visible { outline: 3px solid #fff; outline-off
 .panel ol { margin: 0 0 14px; padding-left: 24px; overflow-wrap: anywhere; }
 .volume { display: flex; align-items: center; gap: 12px; }
 .volume input { flex: 1; accent-color: #f1c40f; }
-.panel [hidden] { display: none; }
+#duel-qr { display: block; width: min(100%, 46vh); margin: 0 auto 14px; image-rendering: pixelated; border-radius: 8px; }
+#duel-video { display: block; width: 100%; max-height: 40vh; margin-bottom: 14px; border-radius: 8px; background: #000; }
+#duel-ready { font-size: 20px; font-weight: 800; background: #1b7a43; }
+.row-input { display: flex; gap: 10px; margin-top: 6px; }
+.row-input input { flex: 1; min-width: 0; font: inherit; padding: 9px; border-radius: 10px; border: 2px solid #8a8aa8; background: #10101e; color: #fff; }
+.panel [hidden] { display: none !important; }
+#duel:has(#duel-video:not([hidden])) #duel-qr { display: none; }   /* one thing at a time while the camera is on */

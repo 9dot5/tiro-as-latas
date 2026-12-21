@@ -1,5 +1,6 @@
 // Browser test of the sign-in, the music and the keyboard (Edge via playwright-core, with a virtual passkey device).
-// Usage: PLAYWRIGHT_CORE=<path to playwright-core> node tests/browser-features.js [https://site/]
+// Usage: PLAYWRIGHT_CORE=<path to playwright-core> node tests/browser-features.js [https://site/] [online|offline]
+// 'online' and 'offline' run only that part, so the two can run at the same time.
 // Without a URL it serves the folder on localhost, because passkeys do not work on file://.
 'use strict';
 const { chromium } = require(process.env.PLAYWRIGHT_CORE || 'playwright-core');
@@ -20,7 +21,8 @@ function wav() {
 }
 
 (async () => {
-  let base = process.argv[2], server;
+  const args = process.argv.slice(2), part = args.find(a => /^(online|offline)$/.test(a));
+  let base = args.find(a => /^https?:/.test(a)), server;
   if (!base) {
     server = http.createServer((q, r) => {
       const f = path.join(ROOT, q.url === '/' || q.url.startsWith('/?') ? 'index.html' : decodeURIComponent(q.url.split('?')[0]));
@@ -70,6 +72,7 @@ function wav() {
   const closed = p => p.waitForFunction(() => !document.getElementById('entry').open, null, { timeout: 15000 });
   const step = async (name, fn) => { await fn(); console.log('ok   ' + name); };
 
+  if (part !== 'offline') {
   const { page, cdp, authenticatorId, ctx } = await visitor();
   await step('nobody plays before entering, and Esc does not skip it', async () => {
     await page.keyboard.press('Escape');
@@ -131,6 +134,7 @@ function wav() {
   await step('music: plays, turns off, takes uploads, goes back to Christmas', async () => {
     await page.click('#enter-guest'); await closed(page);
     assert.ok(await page.evaluate(() => TAN.music.running));
+    await page.waitForFunction(() => TAN.audio.ctx.currentTime > 0.3, null, { timeout: 10000 });    // the sound card can start late
     const loud = await page.evaluate(() => loudest(1500));
     assert.ok(loud > 0.02 && loud < 0.9, `level ${loud}`);
     await page.click('#music-btn');
@@ -195,7 +199,8 @@ function wav() {
     assert.equal(await v.page.evaluate(() => document.getAnimations().filter(a => a instanceof CSSAnimation).length), 0);
     await v.ctx.close();
   });
-  await step('installable, and plays a round without internet', async () => {
+  }
+  if (part !== 'online') await step('installable, and plays a round without internet', async () => {
     const v = await visitor();
     const { errors: bad } = await v.cdp.send('Page.getAppManifest');
     assert.deepEqual(bad, []);

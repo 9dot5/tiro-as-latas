@@ -205,6 +205,12 @@
     text(ctx, `${data.date} · ${TAN.signTitle(data.name).toLowerCase()}`, 30, H - 10, 16, '#3e2723', { weight: 800 });
     text(ctx, `${data.bot ? 'jogado pelo BOT · ' : ''}${s.kills} alvos · ${s.shots} tiros`, W - 30, H - 10, 16, '#3e2723', { align: 'right', weight: 800 });
 
+    if (data.duel) {
+      const color = { 'VITÓRIA': '#7dff8a', 'DERROTA': '#ff8a80' }[data.duel.text] || '#ffd54f';
+      text(ctx, data.duel.text, 250, 546, 30, color, { align: 'center', stroke: '#000', strokeWidth: 6, maxWidth: 440 });
+      text(ctx, `${data.duel.mine} – ${data.duel.rival}`, 250, 578, 24, '#fff', { align: 'center' });
+    }
+
     if (data.isRecord) {
       ctx.save();
       ctx.translate(140, 150);

@@ -67,7 +67,24 @@ The game asks for no name, email or account, and there is no server. The player 
   checks the signature, challenge, origin, user verification and counter. The records are encrypted with a key derived
   from that passkey (PRF extension), and the key stays in memory only.
 
-A Content Security Policy blocks every outgoing request from the page.
+A Content Security Policy blocks every web request from the page to other sites. The only connection it can open is the
+duel below, and only when the player starts one.
+
+## Duel between two devices
+Two devices on the same Wi-Fi play the same round, each seeing the other's score live. There is no server in the middle.
+
+1. One device presses DUELO and shows a QR code. The other opens it with its camera app.
+2. The second device shows an answer code, which the first one reads with its camera. The links can also be copied and pasted.
+3. When both press Pronto, the round starts on both.
+
+- The game uses a WebRTC data channel, encrypted from device to device. Each code carries the fingerprint of a one-time
+  certificate, so nobody in between can take the other's place without changing the codes.
+- The codes contain the device's local network address (browsers often hide it behind a random name), so share them only
+  with the opponent.
+- No STUN or TURN server is used: both devices must be on the same network. Some public Wi-Fi networks block devices
+  from reaching each other.
+- There is no referee. Each device reports its own score, so a modified game could cheat. Both rounds start from the same
+  seed, but the targets drift apart as the players hit different things.
 
 **Limits.** This protects the player's own data in their browser. It does not control who can open the game: the code
 is public and the check runs in the page. Accounts that a site can trust, such as Google sign-in, need a server to
@@ -97,6 +114,10 @@ verify them; that is a later step. Every site under `9dot5.github.io` shares one
 | `js/bot.js` | The demo player's decisions, from the game state only. |
 | `js/music.js` | Christmas tunes on a small synth (public-domain melodies), and uploaded songs. |
 | `js/vault.js` | Anonymous sign-in and encryption. |
+| `js/duel.js` | Direct connection between two devices, its compact codes, and the checks on the rival's messages. |
+| `js/duel-ui.js` | The duel panel, the camera, and the flow of a duel. |
+| `js/qr.js` | QR code encoder. |
+| `js/vendor/jsQR.js` | QR reader, from [cozmo/jsQR](https://github.com/cozmo/jsQR) (Apache-2.0), loaded only when the browser has none of its own. |
 | `js/decor.js` | Snow, lights, bunting and the rest of the fair. |
 | `sw.js` | Offline copy of the game. Run `node tools/build-sw.js` after changing any file. |
 | `js/main.js` | Input, frame loop, wiring. `window.TAN.game` is the live game. |
@@ -106,6 +127,8 @@ verify them; that is a later step. Every site under `9dot5.github.io` shares one
 - `node tests/vault.test.js` checks the sign-in and the encryption, including forged and replayed sign-ins (12 tests).
 - `PLAYWRIGHT_CORE=<path> node tests/browser-features.js [url]` checks the sign-in with a virtual passkey device, the
   music (including that sound comes out), a round played with the keyboard only, and a round without internet.
+- `node tests/duel.test.js` checks the duel codes, the messages and the QR encoder, including damaged and hostile input (6 tests).
+- `PLAYWRIGHT_CORE=<path> node tests/browser-duel.js [url] [edge|firefox] [edge|firefox]` plays a duel between two browsers.
 - `node tools/build-sw.js --check` checks that the offline copy matches the files.
 - `node tests/calibrate.js` runs the simulated players used to set the rank thresholds.
 - `PLAYWRIGHT_CORE=<path to playwright-core> node tests/browser-smoke.js [url]` plays a full round in Edge

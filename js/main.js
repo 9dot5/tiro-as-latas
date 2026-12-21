@@ -5,7 +5,7 @@
   const $ = id => document.getElementById(id);
   const params = new URLSearchParams(location.search);
 
-  const R = TAN.renderer, A = TAN.audio, S = TAN.storage, M = TAN.music, V = TAN.vault;
+  const R = TAN.renderer, A = TAN.audio, S = TAN.storage, M = TAN.music, V = TAN.vault, U = TAN.duelUi;
   const seedParam = params.get('seed');
   const game = new TAN.Game({ seed: seedParam != null ? Number(seedParam) : null });
   TAN.game = game;          // handy in the console and for tests
@@ -85,6 +85,12 @@
   function start() {
     if (game.phase === 'playing') return;
     if (!V.kind || V.expired) { lock(); return; }
+    if (U.active) { U.ready(); return; }   // in a duel both must be ready
+    begin();
+  }
+
+  function begin(seed) {
+    if (seed !== undefined) game.setSeed(seed);
     unlock();
     hideCard();
     if (document.activeElement && booth.contains(document.activeElement)) document.activeElement.blur();   // Space now fires
@@ -99,7 +105,7 @@
   function cardData() {
     return {
       summary: lastSummary, name, face, bot: lastRecord.bot, best: S.data.best, previousBest: lastRecord.previousBest, isRecord: lastRecord.isRecord,
-      date: new Date().toLocaleDateString('pt-PT'),
+      date: new Date().toLocaleDateString('pt-PT'), duel: U.result(),
     };
   }
 
@@ -116,6 +122,12 @@
     booth.inert = true;
     if (!dialogOpen()) $('card-again').focus({ focusVisible: false });
     say(`Fim da ronda. ${text}.`);
+    if (U.result()) duelStatus(U.result());
+  }
+
+  function duelStatus(d) {
+    status.textContent = d.over ? `${d.text}: ${d.mine} – ${d.rival}` : 'À espera que o rival acabe…';
+    if (d.over) say(`Duelo. ${d.text}. ${d.mine} contra ${d.rival}.`);
   }
 
   function hideCard() {
@@ -253,6 +265,7 @@
   const bot = { plan: null, aim: { x: 640, y: 420 }, fireAt: 0, restartAt: 0, busy: new Map() };
 
   function setBot(on) {
+    if (on && U.active) { R.banner('SEM BOT NO DUELO'); return; }
     botOn = on;
     botBtn.classList.toggle('on', on);
     botBtn.setAttribute('aria-pressed', on);
@@ -347,7 +360,7 @@
     $('entry-title').textContent = kind ? 'A tua sessão' : 'Bem-vindo à feira';
     $('entry-text').textContent = kind === 'guest' ? 'Estás numa sessão temporária e cifrada, sem dados pessoais.'
       : kind === 'passkey' ? 'Entraste com a tua credencial privada. Os recordes ficam cifrados neste browser.'
-        : 'Não pedimos nome, email nem conta. Escolhe como queres entrar.';
+        : `${U.invited ? 'Convidaram-te para um duelo. ' : ''}Não pedimos nome, email nem conta. Escolhe como queres entrar.`;
     $('enter-guest').hidden = !!kind;
     $('enter-signin').hidden = kind === 'passkey' || !V.hasPasskey || !V.supported();
     $('enter-create').hidden = kind === 'passkey' || V.hasPasskey || !V.supported();
@@ -369,6 +382,7 @@
       applySettings();
       entry.close();
       unlock();
+      U.followInvite();
     } catch (e) {
       entryStatus.textContent = ENTRY_ERRORS[e.code] || ENTRY_ERRORS[e.name] || 'A credencial não passou na verificação. Não entraste.';
     } finally {
@@ -378,6 +392,7 @@
 
   async function lock(message) {
     if (botOn) setBot(false);
+    U.leave();
     await V.close();
     S.reset();
     hideCard();
@@ -416,13 +431,30 @@
   (async function boot() {
     const old = S.takeOld();
     showMusic();
+    U.init({
+      inside: () => !!V.kind,
+      banner: R.banner,
+      say,
+      begin(seed) {
+        if (botOn) setBot(false);
+        if (game.phase === 'playing') game.phase = 'idle';   // a round of one's own is dropped for the duel
+        begin(seed);
+      },
+      changed(result) {                              // a new round is coming, or the rival's score is final
+        if (!result) { hideCard(); return; }
+        if (overlay.hidden || !lastSummary) return;
+        TAN.card.render(canvas, cardData());
+        duelStatus(result);
+      },
+    });
     const data = await V.resume();
     if (data) S.load(data);
     else if (old) S.load(old);
     applySettings();
     if (!V.kind && params.get('bot') === '1') await V.openGuest(S.data);      // demo link: straight to the bot
     if (params.get('bot') === '1') setBot(true);
-    else if (!V.kind) showEntry();
+    else if (!V.kind && !U.delivering) showEntry();
+    if (V.kind) U.followInvite();
   })();
 
   // ---- loop ----
@@ -430,7 +462,7 @@
   function frame(now) {
     const dt = now - last;
     last = now;
-    const paused = dialogOpen();             // the round waits while a panel is open
+    const paused = dialogOpen() && !U.active;   // the round waits while a panel is open, but not a rival
     if (!paused) game.update(dt);
     A.setRate(game.slowmoLeft > 0 ? 0.6 : 1);
     for (const ev of game.drainEvents()) {
@@ -440,6 +472,7 @@
       else if (ev.type === 'overtime') say('Últimos 10 segundos.');
       else if (ev.type === 'hostage') say('Refém atingido. Menos 3 segundos.');
       if (ev.type === 'end') {
+        U.ended(ev.summary.score);
         startBtn.classList.remove('disabled');
         bot.restartAt = performance.now() + 7000;   // let the card be seen before the bot plays again
         setTimeout(() => showCard(ev.summary), 900);
@@ -447,6 +480,7 @@
     }
     if (botOn && !paused) botStep(now, dt);
     if (aimed) followChoice();
+    U.frame(now, game);
     R.frame(game, dt);
     requestAnimationFrame(frame);
   }
