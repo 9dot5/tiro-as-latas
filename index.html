@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tiro às Latas</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2214%22 fill=%22%23e74c3c%22/%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%229%22 fill=%22%23fff%22/%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%224%22 fill=%22%23e74c3c%22/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <svg id="stage" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid meet">
+    <defs>
+      <linearGradient id="sky-grad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="720">
+        <stop offset="0" stop-color="#141b33"/>
+        <stop offset="1" stop-color="#3a2a5c"/>
+      </linearGradient>
+      <pattern id="wall-stripes" x="240" y="0" width="80" height="20" patternUnits="userSpaceOnUse">
+        <rect width="40" height="20" fill="#7b1e2b"/>
+        <rect x="40" width="40" height="20" fill="#6a1824"/>
+      </pattern>
+      <pattern id="awning-stripes" x="200" y="0" width="80" height="20" patternUnits="userSpaceOnUse">
+        <rect width="40" height="20" fill="#e74c3c"/>
+        <rect x="40" width="40" height="20" fill="#f5f5f5"/>
+      </pattern>
+      <clipPath id="row-clip-0"><rect x="240" y="62" width="800" height="178"/></clipPath>
+      <clipPath id="row-clip-1"><rect x="240" y="234" width="800" height="178"/></clipPath>
+      <clipPath id="row-clip-2"><rect x="240" y="406" width="800" height="178"/></clipPath>
+      <clipPath id="custom-clip"><ellipse cx="0" cy="-80" rx="51.27" ry="80"/></clipPath>
+
+      <!-- One face for every target: the can by default (js/can.js); CHANGE FACE swaps in an image and every <use> follows. -->
+      <g id="face-art">
+        <g id="face-default"></g>
+        <image id="face-custom" x="-51.27" y="-160" width="102.54" height="160" preserveAspectRatio="xMidYMid slice" clip-path="url(#custom-clip)" display="none"/>
+      </g>
+
+      <!-- Armoured target: the CT helmet from the counter, scaled to sit on the head. -->
+      <g id="helmet-art">
+        <g transform="translate(-123.5 -181) scale(1.9)">
+          <path d="M36 36 Q36 6 65 6 Q94 6 94 36 L94 42 Q65 50 36 42 Z" fill="#4a5d6e" stroke="#1a1a1a" stroke-width="1.6"/>
+          <path d="M36 34 Q65 42 94 34" fill="none" stroke="#2a3642" stroke-width="3"/>
+          <path d="M50 12 Q65 8 80 12" fill="none" stroke="#6f8496" stroke-width="2.5" stroke-linecap="round" opacity="0.7"/>
+          <rect x="57" y="16" width="16" height="9" rx="2" fill="#1b242d"/>
+          <text x="65" y="23.5" text-anchor="middle" font-family="Arial, sans-serif" font-size="7" font-weight="900" fill="#e0e6ea">CT</text>
+        </g>
+      </g>
+
+      <!-- Hostage: do not shoot. -->
+      <g id="hostage-art">
+        <circle cx="0" cy="-80" r="70" fill="none" stroke="#e53935" stroke-width="9" opacity="0.9"/>
+        <path d="M-49.5 -129.5 L49.5 -30.5" stroke="#e53935" stroke-width="9" opacity="0.9"/>
+        <g transform="translate(62 -150)">
+          <path d="M0 0 L0 120" stroke="#5d4037" stroke-width="4"/>
+          <path d="M2 2 Q22 -6 40 4 Q30 16 40 28 Q22 20 2 28 Z" fill="#fafafa" stroke="#555" stroke-width="1.5"/>
+        </g>
+        <rect x="-52" y="-46" width="104" height="26" rx="5" fill="#fff8e1" stroke="#3e2723" stroke-width="2"/>
+        <text x="0" y="-27" text-anchor="middle" font-size="17" font-weight="900" fill="#c62828">REFÉM</text>
+      </g>
+
+      <!-- Golden target sparkles. -->
+      <g id="sparkle-art" fill="#fff6a8">
+        <path d="M-70 -140 l4 10 l10 4 l-10 4 l-4 10 l-4 -10 l-10 -4 l10 -4 Z"/>
+        <path d="M66 -110 l3 8 l8 3 l-8 3 l-3 8 l-3 -8 l-8 -3 l8 -3 Z"/>
+        <path d="M-58 -40 l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3 l7 -3 Z"/>
+        <path d="M58 -30 l2 6 l6 2 l-6 2 l-2 6 l-2 -6 l-6 -2 l6 -2 Z"/>
+      </g>
+
+      <g id="bat-art">
+        <path d="M20 2 C30 2 34 12 34 30 C34 70 27 110 25 150 L25 186 L15 186 L15 150 C13 110 6 70 6 30 C6 12 10 2 20 2 Z" fill="#d9a05b" stroke="#3e2723" stroke-width="2"/>
+        <path d="M15 10 C12 30 13 80 17 140" fill="none" stroke="#f3cf9a" stroke-width="4" stroke-linecap="round" opacity="0.7"/>
+        <rect x="15" y="150" width="10" height="34" fill="#2b2b2b"/>
+        <ellipse cx="20" cy="190" rx="10" ry="6" fill="#a5651f" stroke="#3e2723" stroke-width="2"/>
+      </g>
+      <g id="awp-art">
+        <g transform="translate(0 200) rotate(-90)">
+          <rect x="128" y="26.5" width="62" height="5" fill="#23272b" stroke="#7f8a94" stroke-width="0.8"/>
+          <rect x="186" y="24.5" width="14" height="9" rx="1.5" fill="#23272b" stroke="#7f8a94" stroke-width="0.8"/>
+          <path d="M38 23 L126 23 L134 26 L134 33 L120 39 L38 39 Z" fill="#5b6b3a" stroke="#1a1a1a" stroke-width="1.5"/>
+          <path d="M44 27 L122 27" fill="none" stroke="#7d8f52" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
+          <path fill-rule="evenodd" d="M2 21 L38 21 L38 39 L31 41 L24 52 L5 52 L2 47 Z M22 28 L35 28 L34 36 L25 40 Z" fill="#5b6b3a" stroke="#1a1a1a" stroke-width="1.5"/>
+          <rect x="8" y="17" width="24" height="4" rx="1.5" fill="#23272b" stroke="#7f8a94" stroke-width="0.8"/>
+          <path d="M46 39 q7 10 15 0" fill="none" stroke="#1a1a1a" stroke-width="2"/>
+          <rect x="64" y="39" width="13" height="10" rx="1" fill="#23272b" stroke="#7f8a94" stroke-width="0.8"/>
+          <rect x="72" y="19" width="5" height="4" fill="#23272b" stroke="#7f8a94" stroke-width="0.8"/>
+          <rect x="96" y="19" width="5" height="4" fill="#23272b" stroke="#7f8a94" stroke-width="0.8"/>
+          <rect x="58" y="11" width="58" height="8" rx="4" fill="#23272b" stroke="#7f8a94" stroke-width="0.8"/>
+          <rect x="82" y="7" width="7" height="5" rx="1" fill="#23272b" stroke="#7f8a94" stroke-width="0.8"/>
+          <rect x="50" y="9" width="12" height="12" rx="3" fill="#23272b" stroke="#7f8a94" stroke-width="0.8"/>
+          <rect x="108" y="8" width="14" height="14" rx="3" fill="#23272b" stroke="#7f8a94" stroke-width="0.8"/>
+        </g>
+      </g>
+    </defs>
+
+    <rect x="-3000" y="-3000" width="8000" height="8000" fill="url(#sky-grad)"/>
+
+    <!-- Everything inside #world shakes. -->
+    <g id="world">
+      <g fill="#fff" opacity="0.8">
+        <circle cx="60" cy="40" r="1.8"/><circle cx="150" cy="90" r="1.2"/><circle cx="240" cy="30" r="1.2"/>
+        <circle cx="330" cy="70" r="1.8"/><circle cx="420" cy="20" r="1.2"/><circle cx="520" cy="45" r="1.2"/>
+        <circle cx="700" cy="40" r="1.8"/><circle cx="800" cy="15" r="1.2"/><circle cx="900" cy="50" r="1.2"/>
+        <circle cx="1000" cy="25" r="1.8"/><circle cx="1100" cy="60" r="1.2"/><circle cx="1200" cy="30" r="1.2"/>
+        <circle cx="40" cy="300" r="1.8"/><circle cx="1240" cy="380" r="1.2"/><circle cx="1130" cy="290" r="1.2"/>
+        <circle cx="260" cy="690" r="1.8"/>
+      </g>
+
+      <g transform="translate(120 480)" stroke="#5c6f91" fill="none" stroke-width="4" stroke-linecap="round">
+        <path d="M-45 135 L0 0 L45 135 M-65 135 L65 135"/>
+        <g class="wheel" id="wheel">
+          <circle r="105" stroke-width="5"/>
+          <circle r="8" fill="#5c6f91"/>
+          <path d="M0 -105 L0 105 M-105 0 L105 0 M-74 -74 L74 74 M-74 74 L74 -74" stroke-width="3"/>
+          <rect x="-9.0" y="-112.0" width="18" height="14" rx="3" fill="#f1c40f" stroke="#3e2723" stroke-width="2"/>
+          <rect x="65.2" y="-81.2" width="18" height="14" rx="3" fill="#e74c3c" stroke="#3e2723" stroke-width="2"/>
+          <rect x="96.0" y="-7.0" width="18" height="14" rx="3" fill="#f1c40f" stroke="#3e2723" stroke-width="2"/>
+          <rect x="65.2" y="67.2" width="18" height="14" rx="3" fill="#e74c3c" stroke="#3e2723" stroke-width="2"/>
+          <rect x="-9.0" y="98.0" width="18" height="14" rx="3" fill="#f1c40f" stroke="#3e2723" stroke-width="2"/>
+          <rect x="-83.2" y="67.2" width="18" height="14" rx="3" fill="#e74c3c" stroke="#3e2723" stroke-width="2"/>
+          <rect x="-114.0" y="-7.0" width="18" height="14" rx="3" fill="#f1c40f" stroke="#3e2723" stroke-width="2"/>
+          <rect x="-83.2" y="-81.2" width="18" height="14" rx="3" fill="#e74c3c" stroke="#3e2723" stroke-width="2"/>
+        </g>
+      </g>
+
+      <g>
+        <g class="balloon">
+          <path d="M1122 530 Q1135 590 1160 640" fill="none" stroke="#ccc" stroke-width="1.5"/>
+          <ellipse cx="1122" cy="500" rx="26" ry="32" fill="#e74c3c"/>
+          <path d="M1122 532 l-5 8 h10 Z" fill="#e74c3c"/>
+          <ellipse cx="1113" cy="488" rx="6" ry="10" fill="#fff" opacity="0.35"/>
+        </g>
+        <g class="balloon">
+          <path d="M1178 500 Q1170 570 1160 640" fill="none" stroke="#ccc" stroke-width="1.5"/>
+          <ellipse cx="1178" cy="470" rx="26" ry="32" fill="#f1c40f"/>
+          <path d="M1178 502 l-5 8 h10 Z" fill="#f1c40f"/>
+          <ellipse cx="1169" cy="458" rx="6" ry="10" fill="#fff" opacity="0.35"/>
+        </g>
+        <g class="balloon">
+          <path d="M1232 540 Q1200 590 1160 640" fill="none" stroke="#ccc" stroke-width="1.5"/>
+          <ellipse cx="1232" cy="510" rx="26" ry="32" fill="#3498db"/>
+          <path d="M1232 542 l-5 8 h10 Z" fill="#3498db"/>
+          <ellipse cx="1223" cy="498" rx="6" ry="10" fill="#fff" opacity="0.35"/>
+        </g>
+      </g>
+
+      <rect x="240" y="60" width="800" height="540" fill="url(#wall-stripes)"/>
+      <g id="decals"></g>
+
+      <g class="row" id="row-0" clip-path="url(#row-clip-0)"></g>
+      <g>
+        <rect x="240" y="232" width="800" height="16" fill="#a5651f" stroke="#3e2723" stroke-width="2"/>
+        <rect x="241" y="233" width="798" height="4" fill="#d9a05b"/>
+        <text class="shelf-tag" x="1032" y="244" text-anchor="end">AWP ×3</text>
+      </g>
+      <g class="row" id="row-1" clip-path="url(#row-clip-1)"></g>
+      <g>
+        <rect x="240" y="404" width="800" height="16" fill="#a5651f" stroke="#3e2723" stroke-width="2"/>
+        <rect x="241" y="405" width="798" height="4" fill="#d9a05b"/>
+        <text class="shelf-tag" x="1032" y="416" text-anchor="end">AWP ×2</text>
+      </g>
+      <g class="row" id="row-2" clip-path="url(#row-clip-2)"></g>
+      <g>
+        <rect x="240" y="576" width="800" height="16" fill="#a5651f" stroke="#3e2723" stroke-width="2"/>
+        <rect x="241" y="577" width="798" height="4" fill="#d9a05b"/>
+      </g>
+
+      <rect x="240" y="592" width="800" height="48" fill="#2a1a12"/>
+      <rect x="220" y="60" width="20" height="580" fill="#8a5a2b" stroke="#3e2723" stroke-width="2"/>
+      <rect x="1040" y="60" width="20" height="580" fill="#8a5a2b" stroke="#3e2723" stroke-width="2"/>
+
+      <path d="M200 0 H1080 V60 a40 20 0 0 1 -80 0 a40 20 0 0 1 -80 0 a40 20 0 0 1 -80 0 a40 20 0 0 1 -80 0 a40 20 0 0 1 -80 0 a40 20 0 0 1 -80 0 a40 20 0 0 1 -80 0 a40 20 0 0 1 -80 0 a40 20 0 0 1 -80 0 a40 20 0 0 1 -80 0 a40 20 0 0 1 -80 0 Z" fill="url(#awning-stripes)" stroke="#3e2723" stroke-width="2"/>
+      <rect x="420" y="6" width="440" height="48" rx="6" fill="#1b1b2f" stroke="#f1c40f" stroke-width="3"/>
+      <text id="sign-text" x="640" y="31" font-size="28" font-weight="900" fill="#f1c40f" text-anchor="middle" dominant-baseline="central">TIRO ÀS LATAS</text>
+      <g id="bulbs"></g>
+
+      <rect x="200" y="640" width="880" height="80" fill="#a5651f" stroke="#3e2723" stroke-width="2"/>
+      <rect x="201" y="641" width="878" height="6" fill="#d9a05b"/>
+
+      <g id="balloon-layer"></g>
+
+      <g transform="translate(120 70)">
+        <g class="sway">
+          <path d="M0 0 L-60 26 M0 0 L60 26" stroke="#3e2723" stroke-width="3" fill="none"/>
+          <rect x="-90" y="26" width="180" height="90" rx="8" fill="#a5651f" stroke="#3e2723" stroke-width="3"/>
+          <text x="0" y="52" font-size="18" font-weight="900" fill="#ffe9b0" text-anchor="middle">SCORE</text>
+          <text id="score" class="board-num" x="0" y="100" text-anchor="middle">0</text>
+        </g>
+      </g>
+      <g transform="translate(120 190)">
+        <g class="sway late">
+          <path d="M0 0 L-60 26 M0 0 L60 26" stroke="#3e2723" stroke-width="3" fill="none"/>
+          <rect x="-90" y="26" width="180" height="90" rx="8" fill="#a5651f" stroke="#3e2723" stroke-width="3"/>
+          <text x="0" y="52" font-size="18" font-weight="900" fill="#ffe9b0" text-anchor="middle">TIME</text>
+          <text id="time-text" class="board-num" x="0" y="100" text-anchor="middle"><tspan id="time">30</tspan><tspan>s</tspan></text>
+        </g>
+      </g>
+
+      <!-- Combo board -->
+      <g id="combo-board" transform="translate(1170 640)">
+        <rect x="-88" y="2" width="176" height="74" rx="8" fill="#1b1b2f" stroke="#f1c40f" stroke-width="3"/>
+        <text x="-76" y="22" font-size="13" font-weight="900" fill="#ffe9b0">COMBO</text>
+        <text id="combo-count" x="-76" y="56" font-size="30" font-weight="900" fill="#fff">0</text>
+        <text id="combo-mult" x="78" y="48" font-size="34" font-weight="900" text-anchor="end" fill="#f1c40f" stroke="#000" stroke-width="4" paint-order="stroke">×1</text>
+        <rect x="-76" y="62" width="152" height="6" rx="3" fill="#3a3a55"/>
+        <rect id="combo-bar" x="-76" y="62" width="0" height="6" rx="3" fill="#f1c40f"/>
+        <text id="buff-text" x="0" y="-8" font-size="15" font-weight="900" text-anchor="middle" fill="#7fdbff" stroke="#000" stroke-width="4" paint-order="stroke"></text>
+      </g>
+
+      <g id="start-btn" class="btn" role="button" aria-label="Start">
+        <rect class="edge" x="1075" y="124" width="170" height="60" rx="12"/>
+        <rect class="face" x="1075" y="120" width="170" height="60" rx="12"/>
+        <text x="1160" y="150">START</text>
+      </g>
+      <g class="btn weapon selected" role="button" data-weapon="bat" aria-label="Bat (1)">
+        <rect class="edge" x="1074" y="216" width="82" height="56" rx="10"/>
+        <rect class="face" x="1074" y="212" width="82" height="56" rx="10"/>
+        <use href="#bat-art" transform="translate(1096 240) rotate(45) scale(0.2) translate(-20 -100)"/>
+        <text x="1133" y="240">BAT</text>
+        <text class="key" x="1149" y="222">1</text>
+      </g>
+      <g class="btn weapon" role="button" data-weapon="awp" aria-label="AWP (2)">
+        <rect class="edge" x="1164" y="216" width="82" height="56" rx="10"/>
+        <rect class="face" x="1164" y="212" width="82" height="56" rx="10"/>
+        <use href="#awp-art" transform="translate(1186 240) rotate(45) scale(0.2) translate(-30 -100)"/>
+        <text x="1223" y="240">AWP</text>
+        <text class="key" x="1239" y="222">2</text>
+      </g>
+      <rect x="1164" y="276" width="82" height="5" rx="2" fill="#22313f"/>
+      <rect id="awp-reload" x="1164" y="276" width="82" height="5" rx="2" fill="#f1c40f"/>
+      <g id="face-btn" class="btn" role="button" aria-label="Change face">
+        <rect class="edge" x="1075" y="309" width="170" height="50" rx="10"/>
+        <rect class="face" x="1075" y="305" width="170" height="50" rx="10"/>
+        <text x="1160" y="330">CHANGE FACE</text>
+      </g>
+      <g id="mute-btn" class="btn" role="button" aria-label="Som (M)">
+        <rect class="edge" x="1176" y="24" width="80" height="40" rx="9"/>
+        <rect class="face" x="1176" y="20" width="80" height="40" rx="9"/>
+        <text id="mute-text" x="1216" y="40">SOM</text>
+      </g>
+
+      <g transform="translate(656 600)" style="filter: drop-shadow(2px 4px 3px rgba(0,0,0,0.5))">
+        <path d="M8 120 L8 80 Q10 60 38 56 L92 56 Q120 60 122 80 L122 120 Z" fill="#3b5b7a" stroke="#1a1a1a" stroke-width="2"/>
+        <rect x="30" y="60" width="70" height="62" rx="8" fill="#26323f" stroke="#1a1a1a" stroke-width="2"/>
+        <rect x="42" y="72" width="46" height="20" rx="3" fill="#1b242d"/>
+        <text x="65" y="88" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="900" fill="#e0e6ea">CT</text>
+        <rect x="53" y="42" width="24" height="18" fill="#1c2530" stroke="#1a1a1a" stroke-width="2"/>
+        <path d="M36 36 Q36 6 65 6 Q94 6 94 36 L94 42 Q65 50 36 42 Z" fill="#4a5d6e" stroke="#1a1a1a" stroke-width="2"/>
+        <path d="M36 34 Q65 42 94 34" fill="none" stroke="#2a3642" stroke-width="4"/>
+        <path d="M50 12 Q65 8 80 12" fill="none" stroke="#6f8496" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
+      </g>
+
+      <g id="hand" data-weapon="bat" style="filter: drop-shadow(2px 4px 3px rgba(0,0,0,0.5))">
+        <use class="bat" href="#bat-art" transform="scale(0.9) translate(-20 -168)"/>
+        <use class="awp" href="#awp-art" transform="scale(0.9) translate(-30 -168)"/>
+      </g>
+      <g id="ct-arm">
+        <g transform="translate(-12 -61.6)">
+          <rect x="4" y="12" width="16" height="56" rx="8" fill="#3b5b7a" stroke="#1a1a1a" stroke-width="2"/>
+          <circle cx="12" cy="11" r="9.5" fill="#1c2530" stroke="#1a1a1a" stroke-width="2"/>
+        </g>
+      </g>
+
+      <g id="fx"></g>
+    </g>
+
+    <rect id="tint" x="0" y="0" width="1280" height="720" pointer-events="none"/>
+    <g id="banner" pointer-events="none"></g>
+
+    <g id="crosshair" pointer-events="none">
+      <rect class="xh" data-dx="0" data-dy="-7" x="-1.5" y="-17" width="3" height="12" fill="#00ff00" stroke="#000" stroke-width="1"/>
+      <rect class="xh" data-dx="0" data-dy="7" x="-1.5" y="5" width="3" height="12" fill="#00ff00" stroke="#000" stroke-width="1"/>
+      <rect class="xh" data-dx="-7" data-dy="0" x="-17" y="-1.5" width="12" height="3" fill="#00ff00" stroke="#000" stroke-width="1"/>
+      <rect class="xh" data-dx="7" data-dy="0" x="5" y="-1.5" width="12" height="3" fill="#00ff00" stroke="#000" stroke-width="1"/>
+    </g>
+  </svg>
+
+  <input type="file" id="face-upload" accept="image/*">
+
+  <div id="card-overlay" hidden>
+    <div id="card-box">
+      <canvas id="card-canvas" width="1200" height="630" aria-label="Cartão de resultado"></canvas>
+      <div id="card-controls">
+        <label>Alvo: <input id="card-name" maxlength="14" spellcheck="false"></label>
+        <button id="card-again" type="button">JOGAR OUTRA VEZ</button>
+        <button id="card-download" type="button">DESCARREGAR PNG</button>
+        <button id="card-copy" type="button">COPIAR</button>
+      </div>
+      <div id="card-status" role="status"></div>
+    </div>
+  </div>
+
+  <script src="js/can.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/gameState.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/card.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

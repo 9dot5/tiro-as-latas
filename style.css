@@ -1,0 +1,216 @@
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background-color: #141b33;
+  margin: 0;
+  overflow: hidden;
+}
+
+#stage {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  cursor: none;
+  user-select: none;
+  touch-action: none;
+}
+
+input[type="file"] { display: none; }
+
+/* ---- scenery (as in v1) ---- */
+.wheel { animation: spin 60s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.balloon { animation: bob 3s ease-in-out infinite; }
+.balloon:nth-of-type(2) { animation-delay: -1s; }
+.balloon:nth-of-type(3) { animation-delay: -2s; }
+@keyframes bob {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-10px); }
+}
+
+.sway { animation: sway 4s ease-in-out infinite; }
+.sway.late { animation-delay: -2s; }
+@keyframes sway {
+  0%, 100% { transform: rotate(-2deg); }
+  50% { transform: rotate(2deg); }
+}
+
+.bulb { fill: #fff3b0; animation: chase 2s linear infinite; }
+@keyframes chase {
+  0%, 100% { opacity: 0.2; }
+  40% { opacity: 1; }
+}
+
+/* Fever: the sign lights race in colour. Overtime: they blink red and the sign pulses. */
+#stage.fever .bulb { fill: #7dff8a; animation-duration: 0.45s; }
+#stage.overtime .bulb { fill: #ff4d4d; animation: blink 0.5s steps(2, jump-none) infinite; }
+#stage.overtime.fever .bulb { fill: #ff9de2; }
+@keyframes blink { 0% { opacity: 0.15; } 100% { opacity: 1; } }
+
+#sign-text { transform-box: fill-box; transform-origin: center; }
+#stage.overtime #sign-text { animation: signPulse 0.5s ease-in-out infinite; fill: #ff6b5b; }
+@keyframes signPulse { 50% { transform: scale(1.06); } }
+
+.board-num {
+  font-size: 44px;
+  font-weight: 900;
+  fill: #f1c40f;
+  stroke: #000;
+  stroke-width: 5;
+  paint-order: stroke;
+  stroke-linejoin: round;
+}
+#score, #time-text, #combo-mult { transform-box: fill-box; transform-origin: center; }
+#stage.overtime #time-text { fill: #ff4d4d; animation: signPulse 1s ease-in-out infinite; }
+
+.shelf-tag {
+  font-size: 10px;
+  font-weight: 900;
+  fill: #3e2723;
+  opacity: 0.75;
+}
+
+/* ---- buttons ---- */
+.btn {
+  cursor: none;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.1s;
+}
+.btn:not(.disabled):hover { transform: scale(1.06); }
+.btn:not(.disabled):active { transform: scale(0.94); }
+.btn.disabled { opacity: 0.5; }
+.btn text {
+  fill: #fff;
+  font-size: 24px;
+  font-weight: 900;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.btn .face { fill: #34495e; }
+.btn .edge { fill: #22313f; }
+#start-btn .face { fill: #e74c3c; }
+#start-btn .edge { fill: #c0392b; }
+#face-btn .face { fill: #3498db; }
+#face-btn .edge { fill: #2980b9; }
+#face-btn text { font-size: 19px; }
+#mute-btn text { font-size: 15px; }
+#mute-btn.off .face { fill: #7f8c8d; }
+.weapon text { font-size: 15px; }
+.weapon text.key { font-size: 10px; opacity: 0.7; }
+.weapon.selected .face { fill: #f1c40f; }
+.weapon.selected .edge { fill: #b7950b; }
+.weapon.selected text { fill: #000; }
+
+/* ---- targets ---- */
+.target .body { filter: drop-shadow(0 0 1.5px #000); }
+.target.type-golden .face-use { filter: sepia(1) saturate(4.5) hue-rotate(-8deg) brightness(1.15) drop-shadow(0 0 6px #ffd700); }
+.target.type-golden .sparkles { animation: twinkle 0.4s steps(2, jump-none) infinite alternate; }
+@keyframes twinkle { from { opacity: 0.3; } to { opacity: 1; } }
+.target.whacked .body { filter: brightness(0.6) sepia(1) hue-rotate(-50deg) saturate(5); }
+.target.type-hostage.whacked .body { filter: brightness(0.9) sepia(1) hue-rotate(160deg) saturate(3); }
+
+#hand { transform: translate(790px, 620px) rotate(0deg); }
+#hand[data-weapon="bat"] .awp, #hand[data-weapon="awp"] .bat { display: none; }
+#ct-arm { transform: translate(768px, 666px) rotate(26deg); }
+
+.tracer { stroke: #fff7c0; stroke-width: 2; }
+
+.pow {
+  font-weight: 900;
+  font-size: 30px;
+  text-anchor: middle;
+  fill: #f1c40f;
+  stroke: #000;
+  stroke-width: 6;
+  paint-order: stroke;
+  stroke-linejoin: round;
+}
+.pow.miss { fill: #bdc3c7; font-size: 24px; }
+.pow.points { fill: #fff; font-size: 26px; }
+.pow.big { font-size: 40px; fill: #ff5252; }
+.pow.gold { fill: #ffd700; }
+.pow.blue { fill: #7fdbff; }
+.pow.red { fill: #ff4d4d; }
+
+.banner {
+  font-weight: 900;
+  font-size: 72px;
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: #f1c40f;
+  stroke: #000;
+  stroke-width: 9;
+  paint-order: stroke;
+  stroke-linejoin: round;
+}
+.banner.fever { fill: #7dff8a; }
+.banner.red { fill: #ff4d4d; }
+
+#tint { fill: transparent; transition: fill 0.25s; }
+#stage.slowmo #tint { fill: rgba(80, 160, 255, 0.14); }
+
+#crosshair { visibility: hidden; }
+#stage.awp #crosshair .xh { fill: #7dff8a; }
+
+/* ---- result card ---- */
+#card-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(8, 10, 24, 0.72);
+  cursor: auto;
+  z-index: 10;
+}
+#card-overlay[hidden] { display: none; }
+#card-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: min(92vw, 960px);
+  animation: cardIn 0.28s cubic-bezier(.2, 1.4, .4, 1);
+}
+@keyframes cardIn { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+#card-canvas {
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+}
+#card-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  color: #ffe9b0;
+  font-weight: 800;
+}
+#card-controls input {
+  font: inherit;
+  width: 9em;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 2px solid #f1c40f;
+  background: #1b1b2f;
+  color: #f1c40f;
+  text-transform: uppercase;
+}
+#card-controls button {
+  font: inherit;
+  font-weight: 900;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 10px;
+  border-bottom: 4px solid #c0392b;
+  background: #e74c3c;
+  color: #fff;
+  cursor: pointer;
+}
+#card-controls button + button { background: #3498db; border-bottom-color: #2980b9; }
+#card-controls button:active { transform: translateY(2px); border-bottom-width: 2px; }
+#card-status { min-height: 1.3em; color: #7dff8a; font-weight: 800; }
