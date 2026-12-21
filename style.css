@@ -95,6 +95,13 @@ input[type="file"] { display: none; }
 #face-btn .face { fill: #3498db; }
 #face-btn .edge { fill: #2980b9; }
 #face-btn text { font-size: 19px; }
+#bot-btn .face { fill: #7f8c8d; }
+#bot-btn .edge { fill: #5d6d6e; }
+#bot-btn text { font-size: 19px; }
+#bot-btn text.key { font-size: 10px; opacity: 0.7; }
+#bot-btn.on .face { fill: #2ecc71; }
+#bot-btn.on .edge { fill: #1e8449; }
+#bot-btn.on text { fill: #0b2e17; }
 #mute-btn text { font-size: 15px; }
 #mute-btn.off .face { fill: #7f8c8d; }
 .weapon text { font-size: 15px; }

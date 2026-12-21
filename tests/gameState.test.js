@@ -2,6 +2,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 require('../js/gameState.js');
+require('../js/bot.js');
 const { Game, CFG, RANKS, rankFor } = globalThis.TAN;
 
 const tests = [];
@@ -251,6 +252,40 @@ test('ranks go up with the score', () => {
   for (let i = 1; i < RANKS.length; i++) assert.ok(RANKS[i].min > RANKS[i - 1].min);
   assert.equal(rankFor(0).name, 'Silver I');
   assert.equal(rankFor(1e9).name, 'Global Elite');
+});
+
+test('the bot avoids hostages, even on the AWP line', () => {
+  const g = quiet();
+  const h = up(g, 'hostage', 1, 1);                 // middle shelf, centre column
+  const t = up(g, 'normal', 0, 1);                   // straight above it: the AWP line crosses the hostage
+  g.awpReadyIn = 0;
+  const p = globalThis.TAN.bot.plan(g, new Map());
+  assert.equal(p.ref, t);
+  assert.equal(p.weapon, 'bat');                     // not the AWP through the hostage
+  assert.ok(!globalThis.TAN.bot.hitsHostage(g, globalThis.TAN.bot.aimFor(g, p), p.weapon));
+  void h;
+});
+
+test('the bot plays a whole round without hitting a hostage', () => {
+  for (const seed of [1, 2, 3]) {
+    const g = new Game({ seed });
+    g.start();
+    const busy = new Map();
+    let now = 0, next = 0;
+    while (g.phase === 'playing' && now < 60000) {
+      g.update(16); now += 16;
+      for (const [t, until] of busy) if (now > until) busy.delete(t);
+      if (now < next) continue;
+      const p = globalThis.TAN.bot.plan(g, busy);
+      if (!p) continue;
+      const at = globalThis.TAN.bot.aimFor(g, p);
+      if (p.weapon === 'awp') g.fireAwp(at); else { g.fireBat(at); if (p.kind === 'target') busy.set(p.ref, now + 450); }
+      next = now + 280;                                  // about a human's pace
+    }
+    const s = g.summary();
+    assert.equal(s.hostagesHit, 0, `seed ${seed}`);
+    assert.ok(s.score > 5000, `seed ${seed}: score ${s.score}`);
+  }
 });
 
 let failed = 0;

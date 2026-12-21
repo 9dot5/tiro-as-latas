@@ -203,7 +203,7 @@
     statBox(ctx, 'EXTRAS', extras, X + 20, y2, 3 * bw + 2 * gap - 40);
 
     text(ctx, `${data.date} · ${TAN.signTitle(data.name).toLowerCase()}`, 30, H - 10, 16, '#3e2723', { weight: 800 });
-    text(ctx, `${s.kills} alvos · ${s.shots} tiros`, W - 30, H - 10, 16, '#3e2723', { align: 'right', weight: 800 });
+    text(ctx, `${data.bot ? 'jogado pelo BOT · ' : ''}${s.kills} alvos · ${s.shots} tiros`, W - 30, H - 10, 16, '#3e2723', { align: 'right', weight: 800 });
 
     if (data.isRecord) {
       ctx.save();

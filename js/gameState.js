@@ -526,5 +526,5 @@
     }
   }
 
-  Object.assign(TAN, { CFG, RANKS, rankFor, mulberry32, Game, muzzleFor, batStartFor, aimAngle, boxOf });
+  Object.assign(TAN, { CFG, RANKS, rankFor, mulberry32, Game, muzzleFor, batStartFor, aimAngle, boxOf, inBox, segmentHitsBox });
 })(typeof window !== 'undefined' ? window : globalThis);
