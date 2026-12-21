@@ -166,6 +166,7 @@
   TAN.audio = {
     unlock, setMuted, play, onEvent,
     get muted() { return muted; },
+    get ctx() { return ctx; },          // shared with music.js
     setRate(r) { rate = r; },
   };
 })(typeof window !== 'undefined' ? window : globalThis);

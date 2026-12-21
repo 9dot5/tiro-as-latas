@@ -71,6 +71,31 @@ input[type="file"] { display: none; }
   opacity: 0.75;
 }
 
+/* ---- Christmas fair ---- */
+.snowcap { fill: #f4f9ff; }
+.xmas-light { animation: glow 2s ease-in-out infinite; }
+@keyframes glow { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+.flake { fill: #fff; opacity: 0.8; animation: snow 10s linear infinite; }
+@keyframes snow { from { transform: translate(0, -20px); } 50% { transform: translate(14px, 360px); } to { transform: translate(-6px, 740px); } }
+
+/* ---- accessibility ---- */
+.sr-only {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+.btn { outline: none; }
+.btn:focus-visible .face { stroke: #fff; stroke-width: 4; }
+button:focus-visible, input:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+/* Players who ask their system for less motion: still scenery, no pulsing. */
+@media (prefers-reduced-motion: reduce) {
+  .wheel, .balloon, .sway, .bulb, .xmas-light, .flake, .target .sparkles, #card-box,
+  #stage.overtime .bulb, #stage.overtime #sign-text, #stage.overtime #time-text { animation: none !important; }
+  .bulb, .xmas-light { opacity: 1; }
+  .flake { transform: translateY(var(--rest)); }
+  .btn { transition: none; }
+}
+
 /* ---- buttons ---- */
 .btn {
   cursor: none;
@@ -90,20 +115,24 @@ input[type="file"] { display: none; }
 }
 .btn .face { fill: #34495e; }
 .btn .edge { fill: #22313f; }
-#start-btn .face { fill: #e74c3c; }
-#start-btn .edge { fill: #c0392b; }
-#face-btn .face { fill: #3498db; }
-#face-btn .edge { fill: #2980b9; }
+#start-btn .face { fill: #cf3a2b; }
+#start-btn .edge { fill: #962d22; }
+#face-btn .face { fill: #1f77b4; }
+#face-btn .edge { fill: #17598a; }
 #face-btn text { font-size: 19px; }
-#bot-btn .face { fill: #7f8c8d; }
-#bot-btn .edge { fill: #5d6d6e; }
+#bot-btn .face { fill: #5d6d6e; }
+#bot-btn .edge { fill: #445152; }
 #bot-btn text { font-size: 19px; }
 #bot-btn text.key { font-size: 10px; opacity: 0.7; }
 #bot-btn.on .face { fill: #2ecc71; }
 #bot-btn.on .edge { fill: #1e8449; }
 #bot-btn.on text { fill: #0b2e17; }
-#mute-btn text { font-size: 15px; }
-#mute-btn.off .face { fill: #7f8c8d; }
+#mute-btn text, #session-btn text, #songs-btn text, #music-btn text { font-size: 15px; }
+#music-btn text.small { font-size: 9.5px; font-weight: 700; }
+#music-btn .face { fill: #1b7a43; }
+#music-btn .edge { fill: #0f4d29; }
+#mute-btn.off .face, #music-btn.off .face { fill: #5d6d6e; }
+#mute-btn.off text, #music-btn.off #music-text { text-decoration: line-through; }
 .weapon text { font-size: 15px; }
 .weapon text.key { font-size: 10px; opacity: 0.7; }
 .weapon.selected .face { fill: #f1c40f; }
@@ -213,11 +242,54 @@ input[type="file"] { display: none; }
   padding: 10px 16px;
   border: 0;
   border-radius: 10px;
-  border-bottom: 4px solid #c0392b;
-  background: #e74c3c;
+  border-bottom: 4px solid #962d22;
+  background: #cf3a2b;
   color: #fff;
   cursor: pointer;
 }
-#card-controls button + button { background: #3498db; border-bottom-color: #2980b9; }
+#card-controls button + button { background: #1f77b4; border-bottom-color: #17598a; }
 #card-controls button:active { transform: translateY(2px); border-bottom-width: 2px; }
 #card-status { min-height: 1.3em; color: #7dff8a; font-weight: 800; }
+
+/* ---- entry and music panels ---- */
+.panel {
+  box-sizing: border-box;
+  width: min(92vw, 480px);
+  max-height: 92vh;
+  overflow: auto;
+  padding: 24px 26px;
+  border: 3px solid #f1c40f;
+  border-radius: 16px;
+  background: #1b1b2f;
+  color: #fff3d6;
+  font-size: 16px;
+  line-height: 1.45;
+}
+.panel::backdrop { background: rgba(8, 10, 24, 0.72); }
+.panel h2 { margin: 0 0 6px; color: #f1c40f; font-size: 26px; }
+.panel p { margin: 0 0 14px; }
+.panel button {
+  font: inherit;
+  color: #fff;
+  background: #2b6ea3;
+  border: 0;
+  border-radius: 10px;
+  padding: 11px 16px;
+  cursor: pointer;
+}
+.panel button:disabled { opacity: 0.55; cursor: progress; }
+.panel button:hover:not(:disabled) { filter: brightness(1.12); }
+.choices { display: grid; gap: 10px; }
+.choices button { text-align: left; }
+.choices b { display: block; font-size: 18px; }
+.choices span { font-size: 14px; }
+.panel #enter-guest { background: #c0392b; }
+.panel .danger { background: #5b2333; }
+.panel .plain { background: transparent; border: 2px solid #8a8aa8; }
+.panel [role="status"] { min-height: 1.45em; margin: 12px 0; color: #ffd54f; font-weight: 700; }
+.panel .buttons { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0; }
+.panel .hint { font-size: 14px; }
+.panel ol { margin: 0 0 14px; padding-left: 24px; overflow-wrap: anywhere; }
+.volume { display: flex; align-items: center; gap: 12px; }
+.volume input { flex: 1; accent-color: #f1c40f; }
+.panel [hidden] { display: none; }

@@ -1,9 +1,9 @@
 # Tiro às Latas
 
-A fairground shooting-gallery game for the browser: knock tin cans off the shelves with a baseball bat or a
+A shooting gallery at a Christmas fair, for the browser: knock tin cans off the shelves with a baseball bat or a
 bolt-action sniper rifle before the 30-second round runs out.
 
-**Play it:** https://9dot5.github.io/tiro-as-latas/
+**Play it:** https://9dot5.github.io/tiro-as-latas/ · **Watch the bot play:** https://9dot5.github.io/tiro-as-latas/?bot=1
 
 ![The booth: a normal can, an armoured can, a golden can and a hostage can](docs/booth.png)
 
@@ -12,7 +12,10 @@ too: download the folder and open `index.html`.
 
 ## How to play
 - **START** (or Enter). A round lasts 30 s.
-- **1** / **2** or the mouse wheel switches between BAT and AWP. **M** turns the sound on or off.
+- **1** / **2** or the mouse wheel switches between BAT and AWP.
+- **BOT** (or **B**) starts a demo player. A click on the booth takes over from it. Its rounds do not count as records.
+- **MÚSICA** (or **N**) turns the Christmas music on or off, and **+ MP3** plays your own files instead. They are
+  not sent anywhere, and they are not kept after you close the page. **M** turns the sound effects on or off.
 - **CHANGE FACE**: any image from your disk becomes the face of every target.
 - `?name=ZE` changes the sign to `TIRO AO ZE`. You can also change it on the result card, and the game
   remembers it.
@@ -46,13 +49,35 @@ downloads it instead.
 
 ![Result card](docs/card.png)
 
+## Accessibility
+- **The whole game works with the keyboard.** The arrows choose a target, **F** or **Space** fires, and Tab reaches
+  every button.
+- **Screen readers** hear the chosen target, the penalties, the last 10 seconds and the result.
+- **Reduced motion** (a system setting) stops the snow, the lights, the screen shake and the flashes.
+- Opening a panel pauses the round.
+
+## Sign-in and privacy
+The game asks for no name, email or account, and there is no server. The player chooses:
+
+- **Temporary session.** The data is encrypted with AES-256-GCM in `sessionStorage`, under a random key that scripts
+  cannot export. It ends when the tab closes or after 30 minutes without use.
+- **Private credential.** An anonymous passkey (WebAuthn) created on the player's device under a random name. The page
+  checks the signature, challenge, origin, user verification and counter. The records are encrypted with a key derived
+  from that passkey (PRF extension), and the key stays in memory only.
+
+A Content Security Policy blocks every outgoing request from the page.
+
+**Limits.** This protects the player's own data in their browser. It does not control who can open the game: the code
+is public and the check runs in the page. Accounts that a site can trust, such as Google sign-in, need a server to
+verify them; that is a later step. Every site under `9dot5.github.io` shares one browser origin.
+
 ## Engineering notes
 - **The rules are separate from the drawing.** `gameState.js` has no DOM. It advances on `update(dt)` and
   emits events that the renderer and the audio consume.
   - It is deterministic for a seed (mulberry32), so a round can be replayed and unit-tested.
   - Hit-stop and slow motion are time scales inside the state, not tricks in the renderer.
 - **Every sound is synthesised** with the Web Audio API, through oscillators, filtered noise and a
-  compressor. There are no audio files.
+  compressor. The music is synthesised too, so there are no audio files.
 - **Effects work with any image.** Squash and stretch, the dizzy stars and screen shake act on the target's
   group, so they work the same with an uploaded face.
 - **The result card is drawn on a canvas.** The default can is an inline SVG data URL, so the PNG export
@@ -64,13 +89,20 @@ downloads it instead.
 | `js/gameState.js` | Rules, spawning, combo, scoring, events. |
 | `js/renderer.js` | SVG targets, effects, HUD. |
 | `js/audio.js` | Procedural sound effects; mute. |
-| `js/storage.js` | `localStorage`: best score, games played, settings. |
+| `js/storage.js` | Best score, games played and settings, kept through the vault. |
 | `js/card.js` | Result card on a canvas; PNG download and copy. |
 | `js/can.js` | The default can (SVG) and the sign title. |
+| `js/bot.js` | The demo player's decisions, from the game state only. |
+| `js/music.js` | Christmas tunes on a small synth (public-domain melodies), and uploaded songs. |
+| `js/vault.js` | Anonymous sign-in and encryption. |
+| `js/decor.js` | Snow, lights, bunting and the rest of the fair. |
 | `js/main.js` | Input, frame loop, wiring. `window.TAN.game` is the live game. |
 
 ## Tests
-- `node tests/gameState.test.js` checks the rules (20 tests, no browser).
+- `node tests/gameState.test.js` checks the rules and the bot (22 tests, no browser).
+- `node tests/vault.test.js` checks the sign-in and the encryption, including forged and replayed sign-ins (12 tests).
+- `PLAYWRIGHT_CORE=<path> node tests/browser-features.js [url]` checks the sign-in with a virtual passkey device, the
+  music (including that sound comes out), and a round played with the keyboard only.
 - `node tests/calibrate.js` runs the simulated players used to set the rank thresholds.
 - `PLAYWRIGHT_CORE=<path to playwright-core> node tests/browser-smoke.js [url]` plays a full round in Edge
   with real mouse clicks. It checks the card, the download, the copy, `?name=`, and that the console stays

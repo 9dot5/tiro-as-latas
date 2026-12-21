@@ -5,7 +5,7 @@
   const $ = id => document.getElementById(id);
   const params = new URLSearchParams(location.search);
 
-  const R = TAN.renderer, A = TAN.audio, S = TAN.storage;
+  const R = TAN.renderer, A = TAN.audio, S = TAN.storage, M = TAN.music, V = TAN.vault;
   const seedParam = params.get('seed');
   const game = new TAN.Game({ seed: seedParam != null ? Number(seedParam) : null });
   TAN.game = game;          // handy in the console and for tests
@@ -21,18 +21,37 @@
   let weapon = 'bat';
   let face = null;          // { url } when CHANGE FACE was used
   let lastSummary = null, lastRecord = null;
+  let aimed = null;         // keyboard play: { kind, ref } of the chosen target
+  let pointer = { x: 640, y: 420 };
+  const booth = $('booth');
   let botOn = false, botRound = false;   // botRound: the bot fired in this round, so it does not count as a record
 
   function cleanName(s) {
     return String(s || '').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().toUpperCase().slice(0, 14);
   }
   const fileSlug = () => TAN.signTitle(name).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-');
-  let name = cleanName(params.get('name')) || cleanName(S.data.settings.name) || TAN.DEFAULT_NAME;
+  let name = cleanName(params.get('name')) || TAN.DEFAULT_NAME;
 
   R.init();
+  TAN.decor.init();
   R.setName(name);
-  R.setMuted(S.data.settings.muted);
-  A.setMuted(S.data.settings.muted);
+
+  // Sound may only start after a click or key press.
+  function unlock() { A.unlock(); M.unlock(); }
+
+  const live = $('live');
+  function say(text) { live.textContent = text; }        // read aloud by screen readers
+  const dialogOpen = () => !!document.querySelector('dialog[open]');
+
+  // Settings of the session that has just been opened (or closed).
+  function applySettings() {
+    const s = S.data.settings;
+    name = cleanName(params.get('name')) || cleanName(s.name) || TAN.DEFAULT_NAME;
+    R.setName(name);
+    showMuted(s.muted);
+    M.setVolume(s.volume);
+    M.setOn(s.music);
+  }
 
   function toStage(e) {
     const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(stage.getScreenCTM().inverse());
@@ -43,22 +62,36 @@
     if (w === weapon) return;
     weapon = w;
     R.setWeapon(w);
+    document.querySelectorAll('.weapon').forEach(b => b.setAttribute('aria-pressed', b.dataset.weapon === w));
     A.play('swap');
   }
 
   function toggleMute() {
-    const m = !A.muted;
+    showMuted(!A.muted);
+    S.setSetting('muted', A.muted);
+  }
+
+  function showMuted(m) {
     A.setMuted(m);
     R.setMuted(m);
-    S.setSetting('muted', m);
+    $('mute-btn').setAttribute('aria-pressed', !m);
+  }
+
+  function toggleMusic() {
+    M.setOn(!M.on);
+    S.setSetting('music', M.on);
   }
 
   function start() {
     if (game.phase === 'playing') return;
-    A.unlock();
-    overlay.hidden = true;
+    if (!V.kind || V.expired) { lock(); return; }
+    unlock();
+    hideCard();
+    if (document.activeElement && booth.contains(document.activeElement)) document.activeElement.blur();   // Space now fires
+    aimed = null;
     startBtn.classList.add('disabled');
     botRound = false;
+    V.save(S.data);                        // playing counts as use: the session stays open
     game.start();
   }
 
@@ -76,7 +109,18 @@
     nameInput.value = name;
     status.textContent = '';
     await TAN.card.render(canvas, cardData());
-    if (game.phase !== 'playing') overlay.hidden = false;   // not if a new round already started
+    if (game.phase === 'playing') return;                   // a new round already started
+    const text = `${summary.rank.name}, ${summary.score} pontos, precisão ${Math.round(summary.accuracy * 100)}%, maior streak ${summary.maxCombo}`;
+    canvas.setAttribute('aria-label', `Cartão de resultado: ${text}`);
+    overlay.hidden = false;
+    booth.inert = true;
+    if (!dialogOpen()) $('card-again').focus({ focusVisible: false });
+    say(`Fim da ronda. ${text}.`);
+  }
+
+  function hideCard() {
+    overlay.hidden = true;
+    booth.inert = false;
   }
 
   let renameTimer;
@@ -108,8 +152,9 @@
   // ---- input ----
   startBtn.addEventListener('click', start);
   $('face-btn').addEventListener('click', () => faceUpload.click());
-  $('mute-btn').addEventListener('click', () => { A.unlock(); toggleMute(); });
-  document.querySelectorAll('.weapon').forEach(btn => btn.addEventListener('click', () => { A.unlock(); setWeapon(btn.dataset.weapon); }));
+  $('mute-btn').addEventListener('click', () => { unlock(); toggleMute(); });
+  $('music-btn').addEventListener('click', () => { unlock(); toggleMusic(); });
+  document.querySelectorAll('.weapon').forEach(btn => btn.addEventListener('click', () => { unlock(); setWeapon(btn.dataset.weapon); }));
 
   faceUpload.addEventListener('change', e => {
     const file = e.target.files[0];
@@ -123,18 +168,58 @@
     faceUpload.value = '';
   });
 
-  stage.addEventListener('pointermove', e => { if (!botOn) R.aimAt(toStage(e)); });
+  stage.addEventListener('pointermove', e => {
+    if (botOn) return;
+    aimed = null;
+    pointer = toStage(e);
+    R.aimAt(pointer);
+  });
 
   stage.addEventListener('pointerdown', e => {
     if (!e.isTrusted) return;              // no scripted clicks
     if (e.button !== 0 || e.target.closest('.btn')) return;
     if (botOn) setBot(false);              // a real click takes over from the bot
-    A.unlock();
-    const p = toStage(e);
+    unlock();
+    aimed = null;
+    pointer = toStage(e);
+    fire(pointer);
+  });
+
+  function fire(p) {
     R.aimAt(p);
     if (weapon === 'awp') game.fireAwp(p);
     else game.fireBat(p);
-  });
+  }
+
+  // ---- keyboard play ----
+  // The arrows walk through what is on the shelves, left to right, and the crosshair stays on the choice.
+  const TARGET_NAMES = { normal: 'Lata', armored: 'Lata com capacete', golden: 'Lata dourada', hostage: 'Refém, não disparar' };
+  const SHELVES = ['de cima', 'do meio', 'de baixo'];
+
+  function chooseTarget(dir) {
+    const list = game.targets.filter(t => game.hittable(t)).map(ref => ({ kind: 'target', ref }))
+      .concat(game.balloons.map(ref => ({ kind: 'balloon', ref })))
+      .sort((a, b) => a.ref.x - b.ref.x || a.ref.id - b.ref.id);
+    if (!list.length) { say('Sem alvos'); return; }
+    const i = aimed ? list.findIndex(c => c.ref === aimed.ref) : -1;
+    aimed = list[i < 0 ? (dir > 0 ? 0 : list.length - 1) : (i + dir + list.length) % list.length];
+    say(aimed.kind === 'balloon' ? 'Balão' : `${TARGET_NAMES[aimed.ref.type]}, prateleira ${SHELVES[aimed.ref.row]}`);
+  }
+
+  function followChoice() {
+    const p = aimed && TAN.bot.aimFor(game, { kind: aimed.kind, ref: aimed.ref, weapon });
+    if (!p) { aimed = null; return; }
+    if (aimed.kind === 'target') p.y = TAN.CFG.plankTops[aimed.ref.row] - 70;   // the middle: headshots are for the mouse
+    pointer = p;
+    R.aimAt(p);
+  }
+
+  // The drawn buttons work like real ones: Tab to reach them, Enter or Space to press.
+  document.querySelectorAll('.btn').forEach(btn => btn.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    if (!e.repeat) btn.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  }));
 
   stage.addEventListener('wheel', e => {
     e.preventDefault();
@@ -142,12 +227,23 @@
   }, { passive: false });
 
   document.addEventListener('keydown', e => {
-    if (e.target === nameInput) return;
+    if (e.target === nameInput || dialogOpen() || e.ctrlKey || e.altKey || e.metaKey) return;
+    const onButton = e.target.closest && e.target.closest('button, .btn');
+    const playing = game.phase === 'playing';
     if (e.key === '1') setWeapon('bat');
     else if (e.key === '2') setWeapon('awp');
-    else if (e.key === 'm' || e.key === 'M') { A.unlock(); toggleMute(); }
-    else if (e.key === 'b' || e.key === 'B') { A.unlock(); setBot(!botOn); }
-    else if ((e.key === 'Enter' || e.key === ' ') && game.phase !== 'playing') { e.preventDefault(); start(); }
+    else if (e.key === 'm' || e.key === 'M') { unlock(); toggleMute(); }
+    else if (e.key === 'n' || e.key === 'N') { unlock(); toggleMusic(); }
+    else if (e.key === 'b' || e.key === 'B') { unlock(); setBot(!botOn); }
+    else if (playing && /^Arrow/.test(e.key)) {
+      e.preventDefault();
+      if (botOn) setBot(false);
+      chooseTarget(e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1);
+    } else if (playing && !botOn && !e.repeat && (e.key === 'f' || e.key === 'F' || (e.key === ' ' && !onButton))) {
+      e.preventDefault();
+      if (aimed) followChoice();
+      fire(pointer);
+    } else if ((e.key === 'Enter' || e.key === ' ') && !playing && !onButton) { e.preventDefault(); start(); }
   });
 
   // ---- demo bot ----
@@ -159,6 +255,8 @@
   function setBot(on) {
     botOn = on;
     botBtn.classList.toggle('on', on);
+    botBtn.setAttribute('aria-pressed', on);
+    aimed = null;
     botText.textContent = on ? 'BOT: ON' : 'BOT: OFF';
     bot.plan = null;
     bot.restartAt = performance.now() + (game.phase === 'over' ? 4000 : 600);
@@ -166,7 +264,7 @@
 
   function botStep(now, dt) {
     if (game.phase !== 'playing') {
-      if (now >= bot.restartAt) start();
+      if (now >= bot.restartAt && V.kind) start();
       return;
     }
     for (const [t, until] of bot.busy) if (now > until) bot.busy.delete(t);
@@ -193,26 +291,159 @@
     bot.plan = null;
   }
 
-  botBtn.addEventListener('click', () => { A.unlock(); setBot(!botOn); });
-  if (params.get('bot') === '1') setBot(true);
+  botBtn.addEventListener('click', () => { unlock(); setBot(!botOn); });
+
+  // ---- music panel ----
+  const songs = $('songs'), songsUpload = $('songs-upload');
+
+  function showMusic() {
+    const t = M.title;
+    $('music-btn').classList.toggle('off', !M.on);
+    $('music-btn').setAttribute('aria-pressed', M.on);
+    $('music-title').textContent = t.length > 19 ? t.slice(0, 18) + '…' : t;
+    $('songs-now').textContent = M.on ? t : 'desligada';
+    $('songs-xmas').hidden = !M.tracks.length;
+    $('songs-list').replaceChildren(...(M.tracks.length ? M.tracks : M.SONGS.map(s => s.title)).map(title => {
+      const li = document.createElement('li');
+      li.textContent = title;                            // file names are text, never HTML
+      if (title === t) li.setAttribute('aria-current', 'true');
+      return li;
+    }));
+  }
+  M.onChange = showMusic;
+
+  $('songs-btn').addEventListener('click', () => {
+    unlock();
+    $('songs-volume').value = Math.round(M.volume * 100);
+    $('songs-status').textContent = '';
+    showMusic();
+    songs.showModal();
+  });
+  $('songs-close').addEventListener('click', () => songs.close());
+  $('songs-add').addEventListener('click', () => songsUpload.click());
+  $('songs-next').addEventListener('click', () => M.next());
+  $('songs-xmas').addEventListener('click', () => M.useBuiltIn());
+  $('songs-volume').addEventListener('input', e => M.setVolume(e.target.value / 100));
+  $('songs-volume').addEventListener('change', () => S.setSetting('volume', M.volume));
+  songsUpload.addEventListener('change', () => {
+    unlock();
+    const n = M.addFiles(songsUpload.files);
+    songsUpload.value = '';
+    if (n && !M.on) toggleMusic();
+    $('songs-status').textContent = n ? (n === 1 ? '1 música carregada.' : `${n} músicas carregadas.`) : 'Nenhum desses ficheiros é de música.';
+  });
+
+  // ---- sign-in ----
+  const entry = $('entry'), entryStatus = $('entry-status');
+  const ENTRY_ERRORS = {
+    unsupported: 'Este browser não suporta passkeys nesta página. Podes jogar com a sessão temporária.',
+    'no-prf': 'Este dispositivo cria passkeys, mas não consegue cifrar os recordes com elas. Podes jogar com a sessão temporária.',
+    NotAllowedError: 'Cancelado ou sem resposta. Nada foi guardado.',
+    OperationError: 'Não consegui decifrar os recordes com essa credencial.',
+  };
+
+  function showEntry(message) {
+    const kind = V.kind;
+    $('entry-title').textContent = kind ? 'A tua sessão' : 'Bem-vindo à feira';
+    $('entry-text').textContent = kind === 'guest' ? 'Estás numa sessão temporária e cifrada, sem dados pessoais.'
+      : kind === 'passkey' ? 'Entraste com a tua credencial privada. Os recordes ficam cifrados neste browser.'
+        : 'Não pedimos nome, email nem conta. Escolhe como queres entrar.';
+    $('enter-guest').hidden = !!kind;
+    $('enter-signin').hidden = kind === 'passkey' || !V.hasPasskey || !V.supported();
+    $('enter-create').hidden = kind === 'passkey' || V.hasPasskey || !V.supported();
+    $('enter-end').hidden = !kind;
+    $('end-note').textContent = kind === 'guest' ? 'Apaga já o que está nesta sessão.' : 'Os recordes continuam cifrados até voltares a entrar.';
+    $('enter-forget').hidden = !V.hasPasskey;
+    $('entry-close').hidden = !kind;
+    entryStatus.textContent = message || '';
+    if (!entry.open) entry.showModal();
+  }
+
+  // Runs one sign-in action with the buttons blocked, and reports what went wrong.
+  async function enter(action) {
+    const buttons = entry.querySelectorAll('button');
+    buttons.forEach(b => { b.disabled = true; });
+    entryStatus.textContent = 'Um momento…';
+    try {
+      S.load(await action());
+      applySettings();
+      entry.close();
+      unlock();
+    } catch (e) {
+      entryStatus.textContent = ENTRY_ERRORS[e.code] || ENTRY_ERRORS[e.name] || 'A credencial não passou na verificação. Não entraste.';
+    } finally {
+      buttons.forEach(b => { b.disabled = false; });
+    }
+  }
+
+  async function lock(message) {
+    if (botOn) setBot(false);
+    await V.close();
+    S.reset();
+    hideCard();
+    applySettings();
+    showEntry(message);
+  }
+
+  $('enter-guest').addEventListener('click', () => enter(() => V.openGuest(S.data)));
+  $('enter-create').addEventListener('click', () => enter(() => V.createPasskey(S.data)));
+  $('enter-signin').addEventListener('click', () => enter(() => V.signIn()));
+  $('enter-end').addEventListener('click', () => lock('Sessão terminada.'));
+  $('enter-forget').addEventListener('click', async () => {
+    const b = $('enter-forget');
+    if (!b.dataset.sure) {                               // two steps: this cannot be undone
+      b.dataset.sure = '1';
+      entryStatus.textContent = 'Tens a certeza? Carrega outra vez em «Apagar os meus dados».';
+      return;
+    }
+    delete b.dataset.sure;
+    await V.forget();
+    lock('Credencial e recordes apagados deste browser.');
+  });
+  $('entry-close').addEventListener('click', () => entry.close());
+  $('session-btn').addEventListener('click', () => { unlock(); showEntry(); });
+  entry.addEventListener('close', () => {
+    delete $('enter-forget').dataset.sure;
+    if (!V.kind) showEntry();                            // Esc closes the panel only once inside
+  });
+  setInterval(() => {
+    if (V.expired && game.phase !== 'playing' && !entry.open) lock('A sessão expirou por falta de uso.');
+  }, 5000);
+
+  (async function boot() {
+    const old = S.takeOld();
+    showMusic();
+    const data = await V.resume();
+    if (data) S.load(data);
+    else if (old) S.load(old);
+    applySettings();
+    if (!V.kind && params.get('bot') === '1') await V.openGuest(S.data);      // demo link: straight to the bot
+    if (params.get('bot') === '1') setBot(true);
+    else if (!V.kind) showEntry();
+  })();
 
   // ---- loop ----
   let last = performance.now();
   function frame(now) {
     const dt = now - last;
     last = now;
-    game.update(dt);
+    const paused = dialogOpen();             // the round waits while a panel is open
+    if (!paused) game.update(dt);
     A.setRate(game.slowmoLeft > 0 ? 0.6 : 1);
     for (const ev of game.drainEvents()) {
       R.onEvent(ev, game);
       A.onEvent(ev);
+      if (ev.type === 'start') say('Começou. 30 segundos.');
+      else if (ev.type === 'overtime') say('Últimos 10 segundos.');
+      else if (ev.type === 'hostage') say('Refém atingido. Menos 3 segundos.');
       if (ev.type === 'end') {
         startBtn.classList.remove('disabled');
         bot.restartAt = performance.now() + 7000;   // let the card be seen before the bot plays again
         setTimeout(() => showCard(ev.summary), 900);
       }
     }
-    if (botOn) botStep(now, dt);
+    if (botOn && !paused) botStep(now, dt);
+    if (aimed) followChoice();
     R.frame(game, dt);
     requestAnimationFrame(frame);
   }

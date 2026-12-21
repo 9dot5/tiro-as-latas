@@ -18,6 +18,8 @@ const TARGET = process.argv[2] || 'file:///' + path.join(__dirname, '..', 'index
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
   await page.goto(TARGET + (TARGET.includes('?') ? '&' : '?') + 'seed=1234');
   await page.waitForTimeout(500);
+  await page.click('#enter-guest');
+  await page.waitForFunction(() => !document.getElementById('entry').open);
 
   const toScreen = (x, y) => page.evaluate(([x, y]) => {
     const p = new DOMPoint(x, y).matrixTransform(document.getElementById('stage').getScreenCTM());
@@ -113,7 +115,7 @@ const TARGET = process.argv[2] || 'file:///' + path.join(__dirname, '..', 'index
   await page.click('#card-copy');
   await page.waitForTimeout(600);
   const copyStatus = await page.textContent('#card-status');
-  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('tiroAsLatas.v1')));
+  const stored = await page.evaluate(() => TAN.storage.data);
   const summary = await page.evaluate(() => TAN.game.summary());
 
   // ?name= param

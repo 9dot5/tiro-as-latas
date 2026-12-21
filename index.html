@@ -4,12 +4,19 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Tiro às Latas</title>
+  <meta name="description" content="Barraca de tiro às latas numa feira de Natal: jogo de 30 segundos para o browser.">
+  <meta name="referrer" content="no-referrer">
+  <!-- Nothing can be sent out of this page: no requests, no third-party code, no forms. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2214%22 fill=%22%23e74c3c%22/%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%229%22 fill=%22%23fff%22/%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%224%22 fill=%22%23e74c3c%22/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-  <svg id="stage" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid meet">
+  <main id="booth">
+  <h1 class="sr-only">Tiro às Latas</h1>
+  <p class="sr-only" id="how">Derruba as latas em 30 segundos. Setas: escolher o alvo. F ou Espaço: disparar. 1: taco. 2: AWP. Enter: começar. B: bot. M: efeitos sonoros. N: música. Não acertes nas latas com a placa Refém.</p>
+  <svg id="stage" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Barraca de tiro às latas" aria-describedby="how">
     <defs>
       <linearGradient id="sky-grad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="720">
         <stop offset="0" stop-color="#141b33"/>
@@ -103,6 +110,7 @@
         <circle cx="40" cy="300" r="1.8"/><circle cx="1240" cy="380" r="1.2"/><circle cx="1130" cy="290" r="1.2"/>
         <circle cx="260" cy="690" r="1.8"/>
       </g>
+      <g id="snow" aria-hidden="true"></g>
 
       <g transform="translate(120 480)" stroke="#5c6f91" fill="none" stroke-width="4" stroke-linecap="round">
         <path d="M-45 135 L0 0 L45 135 M-65 135 L65 135"/>
@@ -175,13 +183,18 @@
       <rect x="200" y="640" width="880" height="80" fill="#a5651f" stroke="#3e2723" stroke-width="2"/>
       <rect x="201" y="641" width="878" height="6" fill="#d9a05b"/>
 
+      <g id="fair-lights" aria-hidden="true"></g>
+      <g id="bunting" aria-hidden="true"></g>
+      <g id="fair-corner" aria-hidden="true"></g>
+
       <g id="balloon-layer"></g>
 
       <g transform="translate(120 70)">
         <g class="sway">
           <path d="M0 0 L-60 26 M0 0 L60 26" stroke="#3e2723" stroke-width="3" fill="none"/>
           <rect x="-90" y="26" width="180" height="90" rx="8" fill="#a5651f" stroke="#3e2723" stroke-width="3"/>
-          <text x="0" y="52" font-size="18" font-weight="900" fill="#ffe9b0" text-anchor="middle">SCORE</text>
+          <path class="snowcap" d="M-90 34 V32 Q-90 24 -80 24 H80 Q90 24 90 32 V36 q-8 6 -16 0 q-10 9 -22 0 q-14 7 -26 -1 q-12 9 -26 1 q-12 6 -24 -1 q-14 9 -28 1 q-10 6 -20 0 q-10 5 -18 -2 Z"/>
+          <text x="0" y="56" font-size="18" font-weight="900" fill="#ffe9b0" text-anchor="middle">SCORE</text>
           <text id="score" class="board-num" x="0" y="100" text-anchor="middle">0</text>
         </g>
       </g>
@@ -189,7 +202,8 @@
         <g class="sway late">
           <path d="M0 0 L-60 26 M0 0 L60 26" stroke="#3e2723" stroke-width="3" fill="none"/>
           <rect x="-90" y="26" width="180" height="90" rx="8" fill="#a5651f" stroke="#3e2723" stroke-width="3"/>
-          <text x="0" y="52" font-size="18" font-weight="900" fill="#ffe9b0" text-anchor="middle">TIME</text>
+          <path class="snowcap" d="M-90 34 V32 Q-90 24 -80 24 H80 Q90 24 90 32 V36 q-8 6 -16 0 q-10 9 -22 0 q-14 7 -26 -1 q-12 9 -26 1 q-12 6 -24 -1 q-14 9 -28 1 q-10 6 -20 0 q-10 5 -18 -2 Z"/>
+          <text x="0" y="56" font-size="18" font-weight="900" fill="#ffe9b0" text-anchor="middle">TIME</text>
           <text id="time-text" class="board-num" x="0" y="100" text-anchor="middle"><tspan id="time">30</tspan><tspan>s</tspan></text>
         </g>
       </g>
@@ -205,19 +219,19 @@
         <text id="buff-text" x="0" y="-8" font-size="15" font-weight="900" text-anchor="middle" fill="#7fdbff" stroke="#000" stroke-width="4" paint-order="stroke"></text>
       </g>
 
-      <g id="start-btn" class="btn" role="button" aria-label="Start">
+      <g id="start-btn" class="btn" role="button" tabindex="0" aria-label="Start: começar a ronda">
         <rect class="edge" x="1075" y="124" width="170" height="60" rx="12"/>
         <rect class="face" x="1075" y="120" width="170" height="60" rx="12"/>
         <text x="1160" y="150">START</text>
       </g>
-      <g class="btn weapon selected" role="button" data-weapon="bat" aria-label="Bat (1)">
+      <g class="btn weapon selected" role="button" tabindex="0" aria-pressed="true" data-weapon="bat" aria-label="Bat, taco (tecla 1)">
         <rect class="edge" x="1074" y="216" width="82" height="56" rx="10"/>
         <rect class="face" x="1074" y="212" width="82" height="56" rx="10"/>
         <use href="#bat-art" transform="translate(1096 240) rotate(45) scale(0.2) translate(-20 -100)"/>
         <text x="1133" y="240">BAT</text>
         <text class="key" x="1149" y="222">1</text>
       </g>
-      <g class="btn weapon" role="button" data-weapon="awp" aria-label="AWP (2)">
+      <g class="btn weapon" role="button" tabindex="0" aria-pressed="false" data-weapon="awp" aria-label="AWP (tecla 2)">
         <rect class="edge" x="1164" y="216" width="82" height="56" rx="10"/>
         <rect class="face" x="1164" y="212" width="82" height="56" rx="10"/>
         <use href="#awp-art" transform="translate(1186 240) rotate(45) scale(0.2) translate(-30 -100)"/>
@@ -226,18 +240,34 @@
       </g>
       <rect x="1164" y="276" width="82" height="5" rx="2" fill="#22313f"/>
       <rect id="awp-reload" x="1164" y="276" width="82" height="5" rx="2" fill="#f1c40f"/>
-      <g id="face-btn" class="btn" role="button" aria-label="Change face">
+      <g id="face-btn" class="btn" role="button" tabindex="0" aria-label="Change face: usar uma imagem tua nos alvos">
         <rect class="edge" x="1075" y="309" width="170" height="50" rx="10"/>
         <rect class="face" x="1075" y="305" width="170" height="50" rx="10"/>
         <text x="1160" y="330">CHANGE FACE</text>
       </g>
-      <g id="bot-btn" class="btn" role="button" aria-label="Demo bot (B)">
+      <g id="bot-btn" class="btn" role="button" tabindex="0" aria-pressed="false" aria-label="Bot de demonstração (tecla B)">
         <rect class="edge" x="1075" y="376" width="170" height="46" rx="10"/>
         <rect class="face" x="1075" y="372" width="170" height="46" rx="10"/>
         <text id="bot-text" x="1160" y="395">BOT: OFF</text>
         <text class="key" x="1236" y="384" text-anchor="end">B</text>
       </g>
-      <g id="mute-btn" class="btn" role="button" aria-label="Som (M)">
+      <g id="music-btn" class="btn" role="button" tabindex="0" aria-pressed="true" aria-label="Música (tecla N)">
+        <rect class="edge" x="12" y="22" width="112" height="40" rx="9"/>
+        <rect class="face" x="12" y="18" width="112" height="40" rx="9"/>
+        <text id="music-text" x="68" y="31">♪ MÚSICA</text>
+        <text id="music-title" class="small" x="68" y="48">Jingle Bells</text>
+      </g>
+      <g id="songs-btn" class="btn" role="button" tabindex="0" aria-label="Escolher ou carregar músicas">
+        <rect class="edge" x="132" y="22" width="60" height="40" rx="9"/>
+        <rect class="face" x="132" y="18" width="60" height="40" rx="9"/>
+        <text x="162" y="38">+ MP3</text>
+      </g>
+      <g id="session-btn" class="btn" role="button" tabindex="0" aria-label="Sessão e privacidade">
+        <rect class="edge" x="1086" y="24" width="82" height="40" rx="9"/>
+        <rect class="face" x="1086" y="20" width="82" height="40" rx="9"/>
+        <text x="1127" y="40">SESSÃO</text>
+      </g>
+      <g id="mute-btn" class="btn" role="button" tabindex="0" aria-pressed="true" aria-label="Efeitos sonoros (tecla M)">
         <rect class="edge" x="1176" y="24" width="80" height="40" rx="9"/>
         <rect class="face" x="1176" y="20" width="80" height="40" rx="9"/>
         <text id="mute-text" x="1216" y="40">SOM</text>
@@ -252,6 +282,9 @@
         <path d="M36 36 Q36 6 65 6 Q94 6 94 36 L94 42 Q65 50 36 42 Z" fill="#4a5d6e" stroke="#1a1a1a" stroke-width="2"/>
         <path d="M36 34 Q65 42 94 34" fill="none" stroke="#2a3642" stroke-width="4"/>
         <path d="M50 12 Q65 8 80 12" fill="none" stroke="#6f8496" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
+        <path d="M40 14 Q52 -26 92 -16 Q100 -12 98 -2 Q88 -8 86 12 Z" fill="#d32f2f" stroke="#1a1a1a" stroke-width="2"/>
+        <rect x="35" y="10" width="60" height="11" rx="5.5" fill="#fafafa" stroke="#1a1a1a" stroke-width="1.5"/>
+        <circle cx="98" cy="2" r="7" fill="#fafafa" stroke="#1a1a1a" stroke-width="1.5"/>
       </g>
 
       <g id="hand" data-weapon="bat" style="filter: drop-shadow(2px 4px 3px rgba(0,0,0,0.5))">
@@ -278,12 +311,44 @@
       <rect class="xh" data-dx="7" data-dy="0" x="5" y="-1.5" width="12" height="3" fill="#00ff00" stroke="#000" stroke-width="1"/>
     </g>
   </svg>
+  </main>
 
-  <input type="file" id="face-upload" accept="image/*">
+  <div id="live" class="sr-only" role="status" aria-live="polite"></div>
+  <input type="file" id="face-upload" accept="image/*" aria-label="Imagem para os alvos" tabindex="-1">
+  <input type="file" id="songs-upload" accept="audio/*" multiple aria-label="Ficheiros de música" tabindex="-1">
 
-  <div id="card-overlay" hidden>
+  <dialog id="entry" class="panel" aria-labelledby="entry-title">
+    <h2 id="entry-title">Bem-vindo à feira</h2>
+    <p id="entry-text">Não pedimos nome, email nem conta. Escolhe como queres entrar.</p>
+    <div class="choices">
+      <button id="enter-guest" type="button"><b>Jogar já</b><span>Sessão temporária e cifrada. Acaba quando fechas o separador ou após 30 minutos sem uso.</span></button>
+      <button id="enter-signin" type="button" hidden><b>Entrar com a minha credencial</b><span>Abre os teus recordes com a passkey deste dispositivo.</span></button>
+      <button id="enter-create" type="button"><b>Criar credencial privada</b><span>Uma passkey anónima, criada no teu dispositivo. Guarda os recordes cifrados neste browser.</span></button>
+      <button id="enter-end" type="button" hidden><b>Terminar sessão</b><span id="end-note"></span></button>
+      <button id="enter-forget" type="button" class="danger" hidden><b>Apagar os meus dados</b><span>Remove a credencial e os recordes deste browser. Não dá para recuperar.</span></button>
+    </div>
+    <p id="entry-status" role="status"></p>
+    <button id="entry-close" type="button" class="plain" hidden>Voltar ao jogo</button>
+  </dialog>
+
+  <dialog id="songs" class="panel" aria-labelledby="songs-title">
+    <h2 id="songs-title">Música</h2>
+    <p>A tocar: <b id="songs-now"></b></p>
+    <ol id="songs-list"></ol>
+    <label class="volume">Volume <input id="songs-volume" type="range" min="0" max="100" step="5"></label>
+    <div class="buttons">
+      <button id="songs-add" type="button">Carregar músicas</button>
+      <button id="songs-next" type="button">Seguinte</button>
+      <button id="songs-xmas" type="button" hidden>Voltar às de Natal</button>
+    </div>
+    <p class="hint">Os ficheiros tocam só neste browser: não são enviados nem guardados.</p>
+    <p id="songs-status" role="status"></p>
+    <button id="songs-close" type="button" class="plain">Fechar</button>
+  </dialog>
+
+  <div id="card-overlay" role="dialog" aria-modal="true" aria-label="Resultado da ronda" hidden>
     <div id="card-box">
-      <canvas id="card-canvas" width="1200" height="630" aria-label="Cartão de resultado"></canvas>
+      <canvas id="card-canvas" width="1200" height="630" role="img" aria-label="Cartão de resultado"></canvas>
       <div id="card-controls">
         <label>Alvo: <input id="card-name" maxlength="14" spellcheck="false"></label>
         <button id="card-again" type="button">JOGAR OUTRA VEZ</button>
@@ -295,8 +360,11 @@
   </div>
 
   <script src="js/can.js"></script>
+  <script src="js/vault.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/audio.js"></script>
+  <script src="js/music.js"></script>
+  <script src="js/decor.js"></script>
   <script src="js/gameState.js"></script>
   <script src="js/renderer.js"></script>
   <script src="js/card.js"></script>

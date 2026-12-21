@@ -14,6 +14,7 @@
   const flying = new Map();
   let aim = 0;
   let shakeMag = 0;
+  const calm = root.matchMedia ? root.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };   // no shake, no flashes
   let shownScore = -1, shownTime = -1, shownCombo = -1, shownLevel = -1;
   let wheelRate = 1;
 
@@ -169,11 +170,12 @@
   }
 
   function flash(color) {
+    if (calm.matches) return;
     const r = svgEl('rect', { x: -40, y: -40, width: 1360, height: 800, fill: color, 'pointer-events': 'none' }, fx);
     r.animate([{ opacity: 0.22 }, { opacity: 0 }], { duration: 200 }).addEventListener('finish', () => r.remove());
   }
 
-  function shake(mag) { shakeMag = Math.max(shakeMag, mag); }
+  function shake(mag) { if (!calm.matches) shakeMag = Math.max(shakeMag, mag); }
 
   // ---- targets ----
   function makeTarget(t) {

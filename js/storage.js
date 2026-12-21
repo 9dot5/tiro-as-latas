@@ -1,8 +1,8 @@
-// storage: records and settings in localStorage. Versioned, and safe when storage is blocked or full.
+// storage: the player's records and settings, in memory. vault.js encrypts and stores every change.
 (function (root) {
   'use strict';
   const TAN = root.TAN = root.TAN || {};
-  const KEY = 'tiroAsLatas.v1';
+  const OLD_KEY = 'tiroAsLatas.v1';   // before sign-in existed: plain text in localStorage
 
   function defaults() {
     return {
@@ -10,39 +10,36 @@
       games: 0,
       best: null,                 // { score, rank, accuracy, maxCombo, date }
       bestCombo: 0,
-      settings: { muted: false, name: null },
-      unlocks: [],                // phase 3 (prize stand)
-      tickets: 0,                 // phase 3
+      settings: { muted: false, name: null, music: true, volume: 0.5 },
+      unlocks: [],                // later: prize stand
+      tickets: 0,
     };
   }
 
-  function load() {
-    try {
-      const raw = root.localStorage && root.localStorage.getItem(KEY);
-      if (!raw) return defaults();
-      const data = JSON.parse(raw);
-      if (!data || data.version !== 1) return defaults();
-      const d = defaults();
-      return Object.assign(d, data, { settings: Object.assign(d.settings, data.settings) });
-    } catch (e) {
-      return defaults();
-    }
+  function normal(raw) {
+    const d = defaults();
+    if (!raw || raw.version !== 1) return d;
+    return Object.assign(d, raw, { settings: Object.assign(d.settings, raw.settings) });
   }
 
-  function save(data) {
-    try {
-      root.localStorage.setItem(KEY, JSON.stringify(data));
-      return true;
-    } catch (e) {
-      return false;
-    }
-  }
-
-  let data = load();
+  let data = defaults();
+  const save = () => TAN.vault.save(data);
 
   TAN.storage = {
     get data() { return data; },
-    setSetting(name, value) { data.settings[name] = value; save(data); },
+    load(raw) { data = normal(raw); },
+    reset() { data = defaults(); },
+    // Data saved in plain text by the first version: read it once and remove it.
+    takeOld() {
+      try {
+        const raw = root.localStorage.getItem(OLD_KEY);
+        root.localStorage.removeItem(OLD_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        return null;
+      }
+    },
+    setSetting(name, value) { data.settings[name] = value; save(); },
     // Returns { isRecord, previousBest } and stores the game.
     recordGame(summary) {
       const previousBest = data.best;
@@ -55,9 +52,8 @@
           maxCombo: summary.maxCombo, date: new Date().toISOString().slice(0, 10),
         };
       }
-      save(data);
+      save();
       return { isRecord: isRecord && summary.score > 0, previousBest };
     },
-    reset() { data = defaults(); save(data); },
   };
 })(typeof window !== 'undefined' ? window : globalThis);
