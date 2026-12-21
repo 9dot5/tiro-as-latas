@@ -78,11 +78,13 @@ const TARGET = process.argv[2] || 'file:///' + path.join(__dirname, '..', 'index
   const feverForced = await page.evaluate(() => TAN.game.fever);
   // Play the rest of the round like a player: real mouse clicks only.
   let n = 0, weaponNow = 'awp', fever = false, overtime = false, popped = false;
+  const began = Date.now();
   while (true) {
     const s = await state();
     if (s.phase !== 'playing') break;
     if (!fever && s.level === 3) fever = true;
     if (!overtime && s.timeLeft < 9500) { overtime = true; await shot('07-overtime'); }
+    if (Date.now() - began > 30000) { await page.waitForTimeout(250); continue; }   // balloons add time: a good player's round could go on and on
     const bal = s.balloons.find(b => b.y > 100 && b.y < 600);
     if (bal && s.awp === 0) {
       if (weaponNow !== 'awp') { await page.keyboard.press('2'); weaponNow = 'awp'; }
