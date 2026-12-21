@@ -26,12 +26,11 @@
   function init() {
     const $ = id => document.getElementById(id);
 
-    // Snow falls in the night sky, behind the booth and the signs.
+    // Stars and snow cover the whole view, whatever its shape (js/layout.js keeps them in place).
+    for (let i = 0; i < 30; i++) el('circle', { cx: `${((i * 61.8) % 100).toFixed(1)}%`, cy: `${((i * 38.2 + 3) % 100).toFixed(1)}%`, r: i % 3 ? 1.2 : 1.8 }, $('stars'));
     const snow = $('snow');
-    for (let i = 0; i < 34; i++) {
-      const left = i % 2 === 0;
-      const x = (left ? 0 : 1060) + ((i * 67) % 220);
-      el('circle', { class: 'flake', cx: x, cy: 0, r: 1.4 + (i % 4) * 0.7, style: `animation-duration:${8 + (i * 7) % 9}s;animation-delay:${-((i * 37) % 170) / 10}s;--rest:${(i * 113) % 720}px` }, snow);
+    for (let i = 0; i < 44; i++) {
+      el('circle', { class: 'flake', cx: `${((i * 23.6 + 2) % 100).toFixed(1)}%`, cy: 0, r: 1.4 + (i % 4) * 0.7, style: `animation-duration:${8 + (i * 7) % 9}s;animation-delay:${-((i * 37) % 170) / 10}s;--rest:${((i * 0.157) % 1).toFixed(2)}` }, snow);
     }
 
     // Lights down both posts and across the sky.

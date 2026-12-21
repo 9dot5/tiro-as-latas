@@ -50,8 +50,10 @@
     if (!panel().open) panel().showModal();
   }
 
+  const base = () => (location.protocol === 'file:' ? SITE : location.origin + location.pathname);
+
   function showCode(code, view) {
-    link = (location.protocol === 'file:' ? SITE : location.origin + location.pathname) + D.MARK + code;
+    link = base() + D.MARK + code;
     TAN.qr.toCanvas($('duel-qr'), link);
     show(view);
   }
@@ -147,7 +149,10 @@
 
   // ---- the duel ----
   function board() {
-    $('rival-board').setAttribute('display', D.open || playing ? 'inline' : 'none');
+    const on = D.open || playing;
+    $('rival-board').setAttribute('display', on ? 'inline' : 'none');
+    document.querySelector('[data-slot="rival"]').hidden = !on;
+    TAN.layout.update();
     $('rival-score').textContent = rival ? (rival.left ? 'saiu' : rival.score) : '—';
   }
 
@@ -311,7 +316,7 @@
   }
 
   TAN.duelUi = {
-    init, ready, leave, frame, ended, result, followInvite,
+    init, base, ready, leave, frame, ended, result, followInvite,
     get invited() { return !!invite && invite !== 'answer'; },
     get active() { return D.open || counting || playing; },     // START means "ready", and panels do not pause
     get delivering() { return invite === 'answer'; },           // this tab only hands an answer over

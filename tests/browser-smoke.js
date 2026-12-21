@@ -41,7 +41,7 @@ const TARGET = process.argv[2] || 'file:///' + path.join(__dirname, '..', 'index
   await page.waitForTimeout(300);
   const customShown = await page.evaluate(() => !document.getElementById('face-custom').hasAttribute('display'));
 
-  await click(1160, 150);                  // START
+  await page.click('#start-btn');
   await page.waitForTimeout(300);
   // Put one of each type on the shelves for a screenshot.
   await page.evaluate(() => {

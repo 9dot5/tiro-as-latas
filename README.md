@@ -58,6 +58,15 @@ downloads it instead.
 - **Reduced motion** (a system setting) stops the snow, the lights, the screen shake and the flashes.
 - Opening a panel pauses the round.
 
+## Any screen size
+<img src="docs/phone.png" alt="The game on a phone held upright" width="260">
+
+- The buttons and panels use [Bootstrap](https://getbootstrap.com) (MIT), served from this repo. CSS places them around
+  the booth: on both sides when the screen is wide, above and below it when it is tall.
+- `js/layout.js` moves the drawn scene so that the booth and the boards land on the boxes CSS left for them. The rules
+  keep their own coordinates, so a round is the same on every screen.
+- Tested from 320×568 to 3840×2160, in both orientations, with every button at least 38 px high.
+
 ## Sign-in and privacy
 The game asks for no name, email or account, and there is no server. The player chooses:
 
@@ -66,6 +75,10 @@ The game asks for no name, email or account, and there is no server. The player 
 - **Private credential.** An anonymous passkey (WebAuthn) created on the player's device under a random name. The page
   checks the signature, challenge, origin, user verification and counter. The records are encrypted with a key derived
   from that passkey (PRF extension), and the key stays in memory only.
+
+**Game keys.** SESSÃO can give the player a key of about 50 characters, also as a QR code. It opens the same game (records,
+name and settings) later or on another device. There is no server, so the key is the save itself: it is a snapshot, it is
+not encrypted, and whoever has it can open it. It holds no personal data beyond the name on the sign.
 
 A Content Security Policy blocks every web request from the page to other sites. The only connection it can open is the
 duel below, and only when the player starts one.
@@ -118,6 +131,8 @@ verify them; that is a later step. Every site under `9dot5.github.io` shares one
 | `js/duel-ui.js` | The duel panel, the camera, and the flow of a duel. |
 | `js/qr.js` | QR code encoder. |
 | `js/vendor/jsQR.js` | QR reader, from [cozmo/jsQR](https://github.com/cozmo/jsQR) (Apache-2.0), loaded only when the browser has none of its own. |
+| `js/layout.js` | Fits the scene to the screen. |
+| `js/savekey.js` | Game keys: a saved game in a short code. |
 | `js/decor.js` | Snow, lights, bunting and the rest of the fair. |
 | `sw.js` | Offline copy of the game. Run `node tools/build-sw.js` after changing any file. |
 | `js/main.js` | Input, frame loop, wiring. `window.TAN.game` is the live game. |
@@ -129,6 +144,8 @@ verify them; that is a later step. Every site under `9dot5.github.io` shares one
   music (including that sound comes out), a round played with the keyboard only, and a round without internet.
 - `node tests/duel.test.js` checks the duel codes, the messages and the QR encoder, including damaged and hostile input (6 tests).
 - `PLAYWRIGHT_CORE=<path> node tests/browser-duel.js [url] [edge|firefox] [edge|firefox]` plays a duel between two browsers.
+- `node tests/savekey.test.js` checks the game keys (5 tests).
+- `PLAYWRIGHT_CORE=<path> node tests/browser-responsive.js [url]` checks the page and plays by touch on 16 screen sizes.
 - `node tools/build-sw.js --check` checks that the offline copy matches the files.
 - `node tests/calibrate.js` runs the simulated players used to set the rank thresholds.
 - `PLAYWRIGHT_CORE=<path to playwright-core> node tests/browser-smoke.js [url]` plays a full round in Edge

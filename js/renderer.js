@@ -124,7 +124,8 @@
     const o = opts || {};
     const pow = svgEl('text', { class: 'pow ' + (cls || '') }, fx);
     pow.textContent = text;
-    const x = Math.max(200, Math.min(1080, p.x));
+    const v = TAN.layout.view, half = pow.getComputedTextLength() * 0.575 + 6;      // keep the words on the screen
+    const x = Math.max(v.x + half, Math.min(v.x + v.w - half, p.x));
     const rise = o.rise || 50;
     pow.animate([
       { transform: `translate(${x}px,${p.y}px) scale(0.5)`, opacity: 1 },
@@ -171,7 +172,7 @@
 
   function flash(color) {
     if (calm.matches) return;
-    const r = svgEl('rect', { x: -40, y: -40, width: 1360, height: 800, fill: color, 'pointer-events': 'none' }, fx);
+    const r = svgEl('rect', { x: -3000, y: -3000, width: 8000, height: 8000, fill: color, 'pointer-events': 'none' }, fx);
     r.animate([{ opacity: 0.22 }, { opacity: 0 }], { duration: 200 }).addEventListener('finish', () => r.remove());
   }
 
@@ -282,7 +283,7 @@
     if (game.slowmoLeft > 0) buffs.push(`SLOW-MO ${Math.ceil(game.slowmoLeft / 1000)}s`);
     const bt = buffs.join(' · ');
     if (buffText.textContent !== bt) buffText.textContent = bt;
-    awpReload.setAttribute('width', (82 * (1 - game.awpCooldown)).toFixed(1));
+    awpReload.style.transform = `scaleX(${(1 - game.awpCooldown).toFixed(3)})`;
 
     const playing = game.phase === 'playing';
     stage.classList.toggle('fever', playing && game.fever);
@@ -423,7 +424,7 @@
       case 'batLand': batLand(ev); break;
       case 'awpShot': kick(); awpShot(ev); break;
       case 'dryFire':
-        awpReload.animate([{ fill: '#ff4d4d' }, { fill: '#f1c40f' }], { duration: 250 });
+        awpReload.animate([{ background: '#ff4d4d' }, { background: '#f1c40f' }], { duration: 250 });
         break;
       case 'miss':
         if (game.phase === 'playing' || Math.random() < 0.6) shout(MISS_LINE, ev, 'miss');

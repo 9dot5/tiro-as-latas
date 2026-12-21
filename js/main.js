@@ -34,6 +34,7 @@
 
   R.init();
   TAN.decor.init();
+  TAN.layout.init();
   R.setName(name);
 
   // Sound may only start after a click or key press.
@@ -115,6 +116,7 @@
     nameInput.value = name;
     status.textContent = '';
     await TAN.card.render(canvas, cardData());
+    showStats(summary);
     if (game.phase === 'playing') return;                   // a new round already started
     const text = `${summary.rank.name}, ${summary.score} pontos, precisão ${Math.round(summary.accuracy * 100)}%, maior streak ${summary.maxCombo}`;
     canvas.setAttribute('aria-label', `Cartão de resultado: ${text}`);
@@ -123,6 +125,19 @@
     if (!dialogOpen()) $('card-again').focus({ focusVisible: false });
     say(`Fim da ronda. ${text}.`);
     if (U.result()) duelStatus(U.result());
+  }
+
+  // The same numbers as text, for small screens where the ones on the card are tiny.
+  function showStats(s) {
+    const list = [['Pontos', s.score], ['Rank', s.rank.name], ['Precisão', `${Math.round(s.accuracy * 100)}%`], ['Maior streak', s.maxCombo]];
+    $('card-stats').replaceChildren(...list.map(([k, v]) => {
+      const col = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
+      col.className = 'col';
+      dt.textContent = k;
+      dd.textContent = v;
+      col.append(dt, dd);
+      return col;
+    }));
   }
 
   function duelStatus(d) {
@@ -189,7 +204,7 @@
 
   stage.addEventListener('pointerdown', e => {
     if (!e.isTrusted) return;              // no scripted clicks
-    if (e.button !== 0 || e.target.closest('.btn')) return;
+    if (e.button !== 0) return;
     if (botOn) setBot(false);              // a real click takes over from the bot
     unlock();
     aimed = null;
@@ -226,13 +241,6 @@
     R.aimAt(p);
   }
 
-  // The drawn buttons work like real ones: Tab to reach them, Enter or Space to press.
-  document.querySelectorAll('.btn').forEach(btn => btn.addEventListener('keydown', e => {
-    if (e.key !== 'Enter' && e.key !== ' ') return;
-    e.preventDefault();
-    if (!e.repeat) btn.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-  }));
-
   stage.addEventListener('wheel', e => {
     e.preventDefault();
     setWeapon(weapon === 'bat' ? 'awp' : 'bat');
@@ -240,7 +248,7 @@
 
   document.addEventListener('keydown', e => {
     if (e.target === nameInput || dialogOpen() || e.ctrlKey || e.altKey || e.metaKey) return;
-    const onButton = e.target.closest && e.target.closest('button, .btn');
+    const onButton = e.target.closest && e.target.closest('button');
     const playing = game.phase === 'playing';
     if (e.key === '1') setWeapon('bat');
     else if (e.key === '2') setWeapon('awp');
@@ -368,9 +376,56 @@
     $('end-note').textContent = kind === 'guest' ? 'Apaga já o que está nesta sessão.' : 'Os recordes continuam cifrados até voltares a entrar.';
     $('enter-forget').hidden = !V.hasPasskey;
     $('entry-close').hidden = !kind;
+    $('key-form').hidden = !!kind;
+    $('key-box').hidden = !kind;
+    $('key-show').hidden = true;
+    $('key-make').hidden = false;
     entryStatus.textContent = message || '';
     if (!entry.open) entry.showModal();
   }
+
+  // ---- game keys: go on with a saved game, here or on another device ----
+  const K = TAN.savekey, BAD_KEY = 'Essa chave não é válida ou está incompleta.';
+  let saved = null;                                      // the game of the key that is being opened
+  const about = d => `Chave lida: ${d.best ? `recorde de ${d.best.score} pontos, ` : ''}${d.games === 1 ? '1 ronda' : `${d.games} rondas`}.`;
+
+  $('key-make').addEventListener('click', () => {
+    if (!S.data.saveId) { S.data.saveId = K.newId(); V.save(S.data); }
+    const key = K.encode(S.data);
+    $('key-out').value = key;
+    TAN.qr.toCanvas($('key-qr'), U.base() + K.MARK + key);
+    $('key-make').hidden = true;
+    $('key-show').hidden = false;
+  });
+  $('key-copy').addEventListener('click', () => navigator.clipboard.writeText($('key-out').value).then(
+    () => { entryStatus.textContent = 'Chave copiada.'; },
+    () => { $('key-out').select(); entryStatus.textContent = 'Copia a chave selecionada.'; }));
+  $('key-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const d = K.decode(K.find($('key-code').value) || '');
+    if (!d) { entryStatus.textContent = BAD_KEY; return; }
+    saved = d;
+    enter(() => V.openGuest(S.data));
+  });
+
+  // Opened from the link in a key's QR code. The key is taken out of the address bar at once.
+  function readKeyLink() {
+    if (!location.hash.startsWith(K.MARK)) return;
+    const key = K.find(location.hash), d = key && K.decode(key);
+    history.replaceState(null, '', location.pathname + location.search);
+    if (!d) { showEntry(BAD_KEY); return; }
+    if (V.kind) {                                        // a game is already open: join the two
+      S.load(K.merge(S.data, d));
+      V.save(S.data);
+      applySettings();
+      showEntry(`${about(d)} Juntei-a a este jogo.`);
+      return;
+    }
+    saved = d;                                           // also joins the records if the player signs in instead
+    showEntry(`${about(d)} Carrega em Continuar.`);
+    $('key-code').value = key;
+  }
+  root.addEventListener('hashchange', readKeyLink);
 
   // Runs one sign-in action with the buttons blocked, and reports what went wrong.
   async function enter(action) {
@@ -378,7 +433,9 @@
     buttons.forEach(b => { b.disabled = true; });
     entryStatus.textContent = 'Um momento…';
     try {
-      S.load(await action());
+      const data = await action();
+      S.load(saved ? K.merge(data, saved) : data);
+      if (saved) { saved = null; $('key-code').value = ''; V.save(S.data); }
       applySettings();
       entry.close();
       unlock();
@@ -455,6 +512,7 @@
     if (params.get('bot') === '1') setBot(true);
     else if (!V.kind && !U.delivering) showEntry();
     if (V.kind) U.followInvite();
+    readKeyLink();
   })();
 
   // ---- loop ----

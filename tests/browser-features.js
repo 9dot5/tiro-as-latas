@@ -131,6 +131,31 @@ function wav() {
     assert.equal(await page.evaluate(() => localStorage.length), 0);
   });
 
+  await step('game key: the same game goes on in another browser, and joins one that is open', async () => {
+    const v = await visitor({ permissions: ['clipboard-read', 'clipboard-write'] });
+    await v.page.click('#enter-guest'); await closed(v.page);
+    await v.page.evaluate(() => { TAN.storage.recordGame({ score: 12345, rank: { name: 'Gold Nova Master' }, accuracy: 0.8, maxCombo: 14 }); TAN.storage.setSetting('name', 'ZÉ'); });
+    await v.page.click('#session-btn'); await v.page.click('#key-make');
+    const key = await v.page.inputValue('#key-out');
+    await v.page.click('#key-copy');
+    assert.equal(await v.page.evaluate(() => navigator.clipboard.readText()), key);
+    await v.page.screenshot({ path: path.join(OUT, '30-key.png') });
+    await v.ctx.close();
+    const w = await visitor();                                 // a browser that knows nothing about it
+    await w.page.fill('#key-code', key.slice(0, -3)); await w.page.click('#key-form button');
+    await w.page.waitForFunction(() => /não é válida/.test(document.getElementById('entry-status').textContent));
+    await w.page.fill('#key-code', key); await w.page.click('#key-form button'); await closed(w.page);
+    const got = () => w.page.evaluate(() => [TAN.storage.data.best.score, TAN.storage.data.games, document.getElementById('sign-text').textContent]);
+    assert.deepEqual(await got(), [12345, 1, 'TIRO AO ZÉ']);
+    await w.page.waitForTimeout(300); await w.page.reload(); await w.page.waitForFunction(() => TAN.vault.kind);
+    assert.deepEqual(await got(), [12345, 1, 'TIRO AO ZÉ']);  // and it stays
+    const better = await w.page.evaluate(() => { const d = JSON.parse(JSON.stringify(TAN.storage.data)); d.best.score = 20000; d.games = 9; return TAN.savekey.encode(d); });
+    await w.page.evaluate(k => { location.hash = '#jogo=' + k; }, better);
+    await w.page.waitForSelector('#entry[open]');
+    assert.deepEqual(await got(), [20000, 9, 'TIRO AO ZÉ']);
+    assert.equal(await w.page.evaluate(() => location.hash), '');
+    await w.ctx.close();
+  });
   await step('music: plays, turns off, takes uploads, goes back to Christmas', async () => {
     await page.click('#enter-guest'); await closed(page);
     assert.ok(await page.evaluate(() => TAN.music.running));
@@ -180,9 +205,12 @@ function wav() {
     assert.equal(await page.evaluate(() => TAN.game.phase), 'playing');
   });
   await step('every control has a name and is reachable with Tab', async () => {
-    const r = await page.evaluate(() => [...document.querySelectorAll('.btn, button, input')].filter(b => !b.matches('.btn[tabindex="0"], button, input'))
-      .length + [...document.querySelectorAll('.btn')].filter(b => !b.getAttribute('aria-label')).length);
-    assert.equal(r, 0);
+    const r = await page.evaluate(() => {
+      const all = [...document.querySelectorAll('button, input, a, [role="button"]')].filter(b => b.type !== 'file');
+      const named = b => b.getAttribute('aria-label') || b.textContent.trim() || (b.labels && b.labels.length) || b.id === 'duel-scan';   // that one is named when its panel opens
+      return all.filter(b => b.tabIndex < 0 || !named(b)).map(b => b.id || b.outerHTML.slice(0, 80));
+    });
+    assert.deepEqual(r, []);
   });
   await ctx.close();
 
