@@ -410,6 +410,9 @@
     if (V.expired && game.phase !== 'playing' && !entry.open) lock('A sessão expirou por falta de uso.');
   }, 5000);
 
+  // Installable, and playable without internet (needs https or localhost).
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+
   (async function boot() {
     const old = S.takeOld();
     showMusic();

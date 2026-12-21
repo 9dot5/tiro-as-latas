@@ -7,6 +7,8 @@ bolt-action sniper rifle before the 30-second round runs out.
 
 ![The booth: a normal can, an armoured can, a golden can and a hostage can](docs/booth.png)
 
+It can be installed from the browser menu, and it plays without internet after the first visit.
+
 Plain HTML, SVG, CSS and JavaScript. No framework, no build step, no dependencies. It runs from `file://`
 too: download the folder and open `index.html`.
 
@@ -96,13 +98,15 @@ verify them; that is a later step. Every site under `9dot5.github.io` shares one
 | `js/music.js` | Christmas tunes on a small synth (public-domain melodies), and uploaded songs. |
 | `js/vault.js` | Anonymous sign-in and encryption. |
 | `js/decor.js` | Snow, lights, bunting and the rest of the fair. |
+| `sw.js` | Offline copy of the game. Run `node tools/build-sw.js` after changing any file. |
 | `js/main.js` | Input, frame loop, wiring. `window.TAN.game` is the live game. |
 
 ## Tests
 - `node tests/gameState.test.js` checks the rules and the bot (22 tests, no browser).
 - `node tests/vault.test.js` checks the sign-in and the encryption, including forged and replayed sign-ins (12 tests).
 - `PLAYWRIGHT_CORE=<path> node tests/browser-features.js [url]` checks the sign-in with a virtual passkey device, the
-  music (including that sound comes out), and a round played with the keyboard only.
+  music (including that sound comes out), a round played with the keyboard only, and a round without internet.
+- `node tools/build-sw.js --check` checks that the offline copy matches the files.
 - `node tests/calibrate.js` runs the simulated players used to set the rank thresholds.
 - `PLAYWRIGHT_CORE=<path to playwright-core> node tests/browser-smoke.js [url]` plays a full round in Edge
   with real mouse clicks. It checks the card, the download, the copy, `?name=`, and that the console stays

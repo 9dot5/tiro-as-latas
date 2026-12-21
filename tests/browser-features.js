@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path');
 const ROOT = path.join(__dirname, '..'), OUT = path.join(__dirname, 'out');
 fs.mkdirSync(OUT, { recursive: true });
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 
 // One second of a 440 Hz tone.
 function wav() {
@@ -193,6 +193,20 @@ function wav() {
   await step('reduced motion: nothing moves in the scenery', async () => {
     const v = await visitor({ reducedMotion: 'reduce' });
     assert.equal(await v.page.evaluate(() => document.getAnimations().filter(a => a instanceof CSSAnimation).length), 0);
+    await v.ctx.close();
+  });
+  await step('installable, and plays a round without internet', async () => {
+    const v = await visitor();
+    const { errors: bad } = await v.cdp.send('Page.getAppManifest');
+    assert.deepEqual(bad, []);
+    const { installabilityErrors } = await v.cdp.send('Page.getInstallabilityErrors');
+    assert.deepEqual(installabilityErrors.map(e => e.errorId).filter(e => e !== 'in-incognito'), []);
+    await v.page.evaluate(() => navigator.serviceWorker.ready);
+    await v.ctx.setOffline(true);
+    if (server) { server.closeAllConnections(); await new Promise(ok => server.close(ok)); server = null; }   // really gone
+    await v.page.goto(base + '?bot=1');
+    await v.page.waitForFunction(() => TAN.game.phase === 'over', null, { timeout: 90000 });
+    assert.ok(await v.page.evaluate(() => TAN.game.score) > 3000);
     await v.ctx.close();
   });
   await step('no errors in the console and no request to any other site', async () => {
